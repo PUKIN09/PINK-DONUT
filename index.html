@@ -1,0 +1,2447 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>粉烬世界 · PINK DONUT</title>
+<style>
+  /* ========== 基础与变量 ========== */
+  :root{
+    --pink:#FFBACF;
+    --pink-soft:#FFE3EC;
+    --pink-deep:#F78FB3;
+    --gray:#807476;
+    --gray-soft:#A79B9D;
+    --gray-light:#EDE7E8;
+    --ink:#4A4142;
+    --bg:#FFF8FA;
+    --card:#FFFFFF;
+    --radius:18px;
+    --shadow:0 6px 24px rgba(128,116,118,.14);
+    --space:#2A2325;
+    --space-2:#3A3134;
+    --star:#FFE9F0;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(900px 500px at 15% 5%, rgba(255,186,207,.22), transparent 65%),
+      radial-gradient(800px 480px at 85% 15%, rgba(167,155,157,.28), transparent 65%),
+      radial-gradient(700px 400px at 50% 105%, rgba(247,143,179,.18), transparent 70%),
+      linear-gradient(180deg, var(--space-2) 0%, var(--space) 100%);
+    min-height:100vh;
+    line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  img{max-width:100%;display:block;}
+  button{font-family:inherit;cursor:pointer;}
+
+  /* ========== 加载缓冲界面 ========== */
+  .loader-screen{
+    position:fixed;inset:0;z-index:9999;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
+    background:
+      radial-gradient(700px 400px at 50% 40%, rgba(255,186,207,.16), transparent 65%),
+      linear-gradient(180deg, #322A2C 0%, #241E20 100%);
+    transition:opacity .6s ease, visibility .6s ease;
+  }
+  .loader-screen.done{opacity:0;visibility:hidden;pointer-events:none;}
+  .loader-text{
+    color:var(--pink-soft);font-size:1.05rem;font-weight:700;letter-spacing:2px;
+    text-shadow:0 0 18px rgba(255,186,207,.45);
+    animation:loaderPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes loaderPulse{0%,100%{opacity:.75;}50%{opacity:1;}}
+  .loader-bar{
+    width:min(260px, 72vw);height:10px;border-radius:999px;
+    background:rgba(255,255,255,.12);border:1px solid rgba(255,186,207,.35);
+    overflow:hidden;box-shadow:inset 0 0 8px rgba(0,0,0,.35);
+  }
+  .loader-fill{
+    width:0%;height:100%;border-radius:999px;
+    background:linear-gradient(90deg, var(--pink-soft), var(--pink), var(--pink-deep));
+    box-shadow:0 0 14px rgba(255,186,207,.75);
+    transition:width .18s ease;
+  }
+  .loader-percent{color:var(--gray-soft);font-size:.78rem;letter-spacing:1px;}
+
+  /* ========== 星空背景 ========== */
+  .star-field{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+  .star-dot{
+    position:absolute;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, #fff 0 30%, var(--star) 55%, rgba(255,233,240,0) 100%);
+    box-shadow:0 0 8px rgba(255,186,207,.75);
+    animation:starTwinklePulse var(--dur, 3.2s) ease-in-out infinite alternate,
+              starDrift var(--drift, 16s) ease-in-out infinite alternate;
+    animation-delay:var(--delay, 0s);
+    opacity:.75;
+  }
+  @keyframes starTwinklePulse{0%{transform:scale(.55);opacity:.35;}50%{transform:scale(1.25);opacity:.95;}100%{transform:scale(.8);opacity:.55;}}
+  @keyframes starDrift{
+    0%{margin-left:0;margin-top:0;}
+    25%{margin-left:16px;margin-top:-14px;}
+    50%{margin-left:-12px;margin-top:-22px;}
+    75%{margin-left:-18px;margin-top:8px;}
+    100%{margin-left:0;margin-top:0;}
+  }
+  @media (prefers-reduced-motion: reduce){.star-dot{animation:none;}}
+
+  /* ========== 顶部栏 ========== */
+  header.site-header{
+    position:sticky;top:0;z-index:60;
+    backdrop-filter:blur(10px);
+    background:rgba(42,35,37,.78);
+    border-bottom:1px solid rgba(255,186,207,.18);
+    box-shadow:0 2px 14px rgba(0,0,0,.25);
+  }
+  .nav-wrap{
+    max-width:1120px;margin:0 auto;padding:10px 18px;
+    display:flex;align-items:center;gap:12px;
+  }
+  .brand{
+    display:flex;align-items:center;gap:10px;
+    font-weight:800;letter-spacing:1px;font-size:1.05rem;
+    color:var(--pink);flex:0 0 auto;
+  }
+  .logo-btn{
+    width:38px;height:38px;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;
+    border:none;background:transparent;padding:0;border-radius:50%;
+    filter:drop-shadow(0 0 10px rgba(255,186,207,.45));
+    transition:.2s ease;
+  }
+  .logo-btn:hover{transform:scale(1.08);filter:drop-shadow(0 0 16px rgba(255,186,207,.75));}
+  .logo-btn:active{transform:scale(.96);}
+  .logo-btn svg{width:100%;height:100%;display:block;}
+
+  .brand-tabs{
+    flex:1 1 auto;
+    display:flex;align-items:center;justify-content:center;
+    gap:6px;flex-wrap:nowrap;
+    overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 4px;
+  }
+  .brand-tab{
+    border:none;background:transparent;color:var(--pink-soft);
+    padding:6px 12px;border-radius:999px;
+    font-size:.84rem;font-weight:600;letter-spacing:.5px;
+    transition:.2s ease;white-space:nowrap;flex:0 0 auto;text-align:center;
+  }
+  .brand-tab:hover{background:rgba(255,186,207,.2);color:#fff;}
+  .brand-tab.active{
+    background:linear-gradient(135deg,var(--pink),var(--pink-deep));
+    color:#3A2F33;
+  }
+
+  /* 右上角三条杠按钮 */
+  .menu-toggle{
+    margin-left:auto;width:44px;height:44px;border-radius:12px;
+    border:1px solid rgba(255,186,207,.45);background:rgba(255,255,255,.08);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:5px;transition:.22s ease;flex:0 0 auto;position:relative;
+  }
+  .menu-toggle:hover{background:rgba(255,186,207,.25);border-color:rgba(255,186,207,.9);}
+  .menu-toggle span{
+    display:block;width:22px;height:2px;border-radius:2px;
+    background:var(--pink);transition:.25s ease;
+  }
+  .menu-toggle.open span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+  .menu-toggle.open span:nth-child(2){opacity:0;}
+  .menu-toggle.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+
+  /* 三条杠目录表 */
+  .nav-panel{
+    position:absolute;right:18px;top:66px;width:240px;
+    max-height:calc(100vh - 90px);overflow-y:auto;
+    background:linear-gradient(180deg, #3B3235, #322A2C);
+    border-radius:16px;border:1px solid rgba(255,186,207,.3);
+    box-shadow:0 16px 40px rgba(0,0,0,.5);
+    padding:10px 8px;display:flex;flex-direction:column;gap:4px;
+    opacity:0;visibility:hidden;transform:translateY(-8px);
+    transition:.22s ease;z-index:70;
+  }
+  .nav-panel.open{opacity:1;visibility:visible;transform:translateY(0);}
+  .nav-panel-title{
+    font-size:.72rem;color:var(--gray-soft);letter-spacing:2px;
+    padding:2px 10px 6px;border-bottom:1px dashed rgba(255,186,207,.2);
+    margin-bottom:4px;
+  }
+  .nav-panel .tab-btn,
+  .nav-panel .home-btn{
+    text-align:left;width:100%;padding:9px 12px;border-radius:10px;
+    font-size:.88rem;font-weight:600;color:var(--pink-soft);
+    background:transparent;border:none;transition:.2s ease;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .nav-panel .tab-btn:hover,
+  .nav-panel .home-btn:hover{background:rgba(255,186,207,.18);color:#fff;}
+  .nav-panel .tab-btn.active{
+    background:linear-gradient(135deg,var(--pink),var(--pink-deep));
+    color:#3A2F33;box-shadow:0 4px 14px rgba(247,143,179,.4);
+  }
+  .nav-panel .tab-btn[data-has-sub="true"]::after{
+    content:"›";font-size:.9rem;opacity:.65;transition:transform .2s ease;
+  }
+  .nav-panel .tab-btn.expanded::after{transform:rotate(90deg);}
+  .nav-panel .tab-btn[data-has-sub="true"].active::after{color:#3A2F33;opacity:.9;}
+
+  .nav-sublist{
+    display:none;flex-direction:column;gap:2px;
+    padding:2px 0 6px 14px;margin-bottom:2px;
+    border-left:1px dashed rgba(255,186,207,.22);margin-left:12px;
+  }
+  .nav-sublist.open{display:flex;}
+  .nav-subbtn{
+    border:none;background:transparent;color:var(--gray-soft);
+    text-align:left;font-size:.78rem;padding:4px 8px;border-radius:8px;
+    transition:.18s ease;width:100%;
+  }
+  .nav-subbtn:hover{background:rgba(255,186,207,.16);color:var(--pink-soft);}
+  .nav-subbtn.active{color:var(--pink);background:rgba(255,186,207,.14);font-weight:700;}
+
+  .nav-overlay{
+    position:fixed;inset:0;background:rgba(20,16,18,.45);z-index:55;
+    opacity:0;visibility:hidden;transition:.22s ease;
+  }
+  .nav-overlay.open{opacity:1;visibility:visible;}
+
+  /* ========== 主容器 ========== */
+  main{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:0 18px 80px;}
+
+  /* ========== 首页 ========== */
+  .home-intro{
+    position:relative;margin:26px 0 26px;border-radius:30px;overflow:hidden;
+    background:
+      radial-gradient(600px 300px at 80% 10%, rgba(255,255,255,.06), transparent 70%),
+      linear-gradient(160deg, #3A3033 0%, #2E2628 60%, #3B3134 100%);
+    border:1px solid rgba(255,186,207,.2);
+    box-shadow:0 10px 40px rgba(0,0,0,.35);
+    padding:44px 30px 48px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;gap:18px;
+  }
+  .home-intro-inner{position:relative;z-index:2;width:100%;max-width:900px;}
+  .home-intro h1{
+    margin:0 0 10px;
+    font-size:clamp(1.8rem, 4.6vw, 2.8rem);
+    line-height:1.2;color:var(--pink-soft);letter-spacing:2px;white-space:nowrap;
+  }
+  .home-intro h1 .accent{
+    background:linear-gradient(120deg,var(--pink),var(--pink-deep));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .home-intro .hero-sub{
+    margin:0 auto;color:var(--pink);
+    font-size:clamp(.78rem, 2.2vw, 1rem);letter-spacing:1px;white-space:nowrap;
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;
+  }
+  .donut-planet{
+    position:relative;flex:0 0 auto;width:250px;height:250px;margin:0 auto;z-index:1;
+    display:flex;align-items:center;justify-content:center;
+    border:none;background:transparent;padding:0;border-radius:50%;
+    filter:drop-shadow(0 0 42px rgba(255,186,207,.35));
+    animation:planetBob 6s ease-in-out infinite;
+    transition:transform .25s ease, filter .25s ease;cursor:pointer;
+  }
+  .donut-planet:hover{transform:scale(1.04);filter:drop-shadow(0 0 56px rgba(255,186,207,.7));}
+  .donut-planet svg{width:100%;height:100%;display:block;}
+  .planet-hint{margin-top:4px;font-size:.76rem;color:var(--gray-soft);letter-spacing:1px;}
+  @keyframes planetBob{0%,100%{transform:translateY(0) rotate(0deg);}50%{transform:translateY(-10px) rotate(2deg);}}
+
+  /* ========== 阅读指南弹窗 ========== */
+  .guide-mask{
+    position:fixed;inset:0;z-index:300;background:rgba(16,12,14,.66);
+    display:flex;align-items:center;justify-content:center;padding:18px;
+    opacity:0;visibility:hidden;transition:.24s ease;
+  }
+  .guide-mask.open{opacity:1;visibility:visible;}
+  .guide-card{
+    width:min(460px, 100%);
+    background:linear-gradient(160deg, #3E3437, #2C2527);
+    border:1px solid rgba(255,186,207,.4);border-radius:22px;
+    box-shadow:0 22px 56px rgba(0,0,0,.6);
+    padding:24px 22px 20px;position:relative;
+    transform:translateY(12px) scale(.97);transition:.24s ease;
+  }
+  .guide-mask.open .guide-card{transform:translateY(0) scale(1);}
+  .guide-title{
+    margin:0 0 14px;color:var(--pink);font-size:1.15rem;font-weight:800;
+    letter-spacing:1.5px;text-align:center;
+  }
+  .guide-list{
+    margin:0 0 18px;padding:0;list-style:none;
+    display:flex;flex-direction:column;gap:10px;
+  }
+  .guide-list li{
+    background:rgba(255,186,207,.08);
+    border:1px solid rgba(255,186,207,.22);border-radius:12px;
+    padding:10px 12px;color:var(--pink-soft);
+    font-size:.86rem;line-height:1.65;display:flex;gap:8px;align-items:flex-start;
+  }
+  .guide-list li .num{color:var(--pink);font-weight:800;flex:0 0 auto;}
+  .guide-ok-btn{
+    display:block;width:100%;border:none;padding:11px 18px;border-radius:999px;
+    background:linear-gradient(135deg,var(--pink),var(--pink-deep));
+    color:#3A2F33;font-size:.92rem;font-weight:800;letter-spacing:2px;
+    box-shadow:0 8px 20px rgba(247,143,179,.42);transition:.2s ease;
+  }
+  .guide-ok-btn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(247,143,179,.55);}
+
+  /* 称赞颜文字弹出 */
+  .praise-toast{
+    position:fixed;left:50%;bottom:36px;
+    transform:translateX(-50%) translateY(16px);z-index:400;
+    background:linear-gradient(135deg, rgba(255,186,207,.96), rgba(247,143,179,.96));
+    color:#3A2F33;font-size:.9rem;font-weight:800;letter-spacing:1px;
+    padding:10px 20px;border-radius:999px;
+    box-shadow:0 12px 28px rgba(247,143,179,.45);
+    opacity:0;visibility:hidden;pointer-events:none;transition:.28s ease;white-space:nowrap;
+  }
+  .praise-toast.show{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0);}
+
+  /* ========== 板块通用 ========== */
+  .section{display:none;}
+  .section.active{display:block;animation:fadeIn .45s ease both;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+  .sec-head{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:12px;margin:8px 0 20px;flex-wrap:wrap;
+  }
+  .sec-head h2{
+    margin:0;font-size:1.5rem;color:var(--pink);letter-spacing:1.5px;
+    position:relative;padding-left:16px;
+  }
+  .sec-head h2::before{
+    content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);
+    width:6px;height:22px;border-radius:4px;
+    background:linear-gradient(180deg,var(--pink),var(--pink-deep));
+  }
+  .back-home-btn{
+    border:1px solid rgba(255,186,207,.45);
+    background:rgba(255,186,207,.12);color:var(--pink);
+    padding:6px 14px;border-radius:999px;font-size:.82rem;font-weight:600;
+    letter-spacing:.5px;transition:.2s ease;white-space:nowrap;
+  }
+  .back-home-btn:hover{
+    background:linear-gradient(135deg,var(--pink),var(--pink-deep));
+    color:#3A2F33;border-color:transparent;
+    box-shadow:0 4px 14px rgba(247,143,179,.35);
+  }
+
+  /* 回到顶部 */
+  .to-top-wrap{display:flex;justify-content:center;margin-top:24px;}
+  .to-top-btn{
+    width:44px;height:44px;padding:0;border-radius:50%;
+    border:1px solid rgba(255,186,207,.45);
+    background:rgba(255,186,207,.12);color:var(--pink);
+    font-size:1.2rem;line-height:1;
+    display:flex;align-items:center;justify-content:center;
+    transition:.2s ease;box-shadow:0 4px 14px rgba(0,0,0,.25);
+  }
+  .to-top-btn:hover{
+    background:linear-gradient(135deg,var(--pink),var(--pink-deep));
+    color:#3A2F33;border-color:transparent;transform:translateY(-3px);
+    box-shadow:0 8px 20px rgba(247,143,179,.45);
+  }
+
+  /* ========== 搜索栏 ========== */
+  .search-wrap{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+  .search-box{
+    flex:1 1 240px;display:flex;align-items:center;gap:8px;
+    background:linear-gradient(160deg, rgba(58,48,51,.92), rgba(46,38,40,.92));
+    border:1px solid rgba(255,186,207,.3);border-radius:999px;
+    padding:8px 14px;box-shadow:0 6px 18px rgba(0,0,0,.25);
+  }
+  .search-box .search-icon{color:var(--pink);font-size:.95rem;flex:0 0 auto;}
+  .search-input{
+    flex:1 1 auto;background:transparent;border:none;outline:none;
+    color:var(--pink-soft);font-size:.86rem;font-family:inherit;min-width:0;
+  }
+  .search-input::placeholder{color:var(--gray-soft);}
+  .search-clear{
+    border:none;background:rgba(255,186,207,.18);color:var(--pink-soft);
+    width:24px;height:24px;border-radius:50%;font-size:.75rem;line-height:1;
+    flex:0 0 auto;display:none;
+  }
+  .search-clear.show{display:block;}
+  .search-clear:hover{background:rgba(255,186,207,.4);color:#fff;}
+  .search-count{color:var(--gray-soft);font-size:.76rem;letter-spacing:.5px;white-space:nowrap;}
+
+  /* ========== 通用面板与空占位 ========== */
+  .empty-hint{
+    color:var(--gray-soft);font-size:.86rem;
+    background:rgba(255,186,207,.08);
+    border:1px dashed rgba(255,186,207,.4);
+    border-radius:14px;padding:22px;text-align:center;
+  }
+
+  /* ========== 文字 / 图画板块：小板块独立入口 ========== */
+  .board-grid{
+    display:grid;gap:12px;margin-bottom:14px;
+  }
+  .board-grid.cols-4{grid-template-columns:repeat(4, minmax(0, 1fr));}
+  .board-grid.cols-3{grid-template-columns:repeat(3, minmax(0, 1fr));}
+  .board-entry-btn{
+    width:100%;
+    border:1px solid rgba(255,186,207,.35);
+    background:linear-gradient(160deg, rgba(58,48,51,.95), rgba(46,38,40,.95));
+    border-radius:16px;
+    padding:18px 12px;
+    color:var(--pink-soft);
+    font-size:.96rem;font-weight:800;letter-spacing:1.5px;
+    text-align:center;
+    box-shadow:0 10px 24px rgba(0,0,0,.3);
+    transition:.22s ease;
+  }
+  .board-entry-btn:hover{
+    transform:translateY(-3px);
+    border-color:rgba(255,186,207,.85);
+    background:linear-gradient(135deg, rgba(255,186,207,.2), rgba(247,143,179,.14));
+    color:#fff;box-shadow:0 14px 28px rgba(247,143,179,.28);
+  }
+  .board-entry-btn:active{transform:translateY(0) scale(.99);}
+
+  .board-detail-view{display:none;}
+  .board-detail-view.active{display:block;animation:fadeIn .35s ease both;}
+  .board-back-btn{
+    border:1px solid rgba(255,186,207,.45);
+    background:rgba(255,186,207,.12);color:var(--pink);
+    padding:6px 14px;border-radius:999px;font-size:.8rem;font-weight:600;
+    transition:.2s ease;margin-bottom:12px;
+  }
+  .board-back-btn:hover{
+    background:linear-gradient(135deg,var(--pink),var(--pink-deep));
+    color:#3A2F33;
+  }
+
+  /* ========== 人物圆形网格：4 个一排 ========== */
+  .char-grid{
+    display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));
+    gap:20px 12px;
+    background:linear-gradient(160deg, rgba(58,48,51,.9), rgba(46,38,40,.9));
+    border-radius:var(--radius);
+    border:1px solid rgba(255,186,207,.22);
+    box-shadow:0 10px 26px rgba(0,0,0,.3);
+    padding:22px 14px;
+  }
+  .char-item{
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+    gap:8px;border:none;background:transparent;padding:4px 2px;
+    transition:.2s ease;width:100%;min-width:0;
+  }
+  .char-item.hidden{display:none;}
+  .char-avatar{
+    width:64px;height:64px;flex:0 0 auto;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:1.55rem;line-height:1;color:#3A2F33;
+    background:
+      radial-gradient(circle at 32% 28%, rgba(255,255,255,.85), transparent 45%),
+      linear-gradient(135deg, var(--pink-soft), var(--pink), var(--pink-deep));
+    border:2px solid rgba(255,227,236,.75);
+    box-shadow:0 6px 16px rgba(0,0,0,.3), 0 0 14px rgba(255,186,207,.25);
+    transition:.22s ease;
+  }
+  .char-item:hover .char-avatar{
+    transform:translateY(-4px) scale(1.06);
+    box-shadow:0 10px 22px rgba(0,0,0,.35), 0 0 22px rgba(255,186,207,.55);
+  }
+  .char-name{
+    color:var(--pink-soft);font-size:.78rem;font-weight:600;letter-spacing:.3px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    text-align:center;width:100%;display:block;
+  }
+  .char-empty-search{
+    display:none;color:var(--gray-soft);font-size:.86rem;
+    text-align:center;padding:18px 10px;grid-column:1 / -1;
+  }
+  .char-empty-search.show{display:block;}
+
+  /* ========== 人物详情弹窗 ========== */
+  .modal-mask{
+    position:fixed;inset:0;z-index:200;background:rgba(16,12,14,.68);
+    display:flex;align-items:center;justify-content:center;padding:16px;
+    opacity:0;visibility:hidden;transition:.22s ease;
+  }
+  .modal-mask.open{opacity:1;visibility:visible;}
+  .modal-wrap{position:relative;width:min(560px, 100%);max-height:86vh;}
+  .modal-card{
+    width:100%;max-height:86vh;overflow-y:auto;
+    background:linear-gradient(160deg, #3D3336, #2C2527);
+    border:1px solid rgba(255,186,207,.35);border-radius:20px;
+    box-shadow:0 20px 50px rgba(0,0,0,.6);
+    padding:20px 18px 16px;position:relative;
+    transform:translateY(10px) scale(.98);transition:.22s ease;
+    scrollbar-width:thin;scrollbar-color:rgba(255,186,207,.35) transparent;
+  }
+  .modal-mask.open .modal-card{transform:translateY(0) scale(1);}
+  .modal-close{
+    position:absolute;right:12px;top:12px;width:32px;height:32px;border-radius:50%;
+    border:1px solid rgba(255,186,207,.35);background:rgba(255,255,255,.06);
+    color:var(--pink-soft);font-size:1rem;line-height:1;z-index:5;
+  }
+  .modal-close:hover{background:rgba(255,186,207,.25);}
+
+  .modal-to-top{
+    position:absolute;right:-6px;top:50%;
+    transform:translateY(-50%) scale(.9);
+    width:36px;height:36px;border-radius:50%;
+    border:1px solid rgba(255,186,207,.5);
+    background:rgba(58,48,51,.95);color:var(--pink);
+    font-size:1rem;line-height:1;
+    display:flex;align-items:center;justify-content:center;
+    transition:.22s ease;z-index:4;
+    box-shadow:0 6px 16px rgba(0,0,0,.45);
+    opacity:0;visibility:hidden;pointer-events:none;
+  }
+  .modal-to-top.show{
+    opacity:1;visibility:visible;pointer-events:auto;
+    transform:translateY(-50%) scale(1);
+  }
+  .modal-to-top:hover{
+    background:linear-gradient(135deg,var(--pink),var(--pink-deep));
+    color:#3A2F33;border-color:transparent;
+  }
+
+  .modal-top{
+    display:flex;align-items:center;gap:12px;margin-bottom:10px;padding-right:38px;
+  }
+  .modal-avatar{
+    width:64px;height:64px;flex:0 0 auto;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:1.7rem;
+    background:
+      radial-gradient(circle at 32% 28%, rgba(255,255,255,.85), transparent 45%),
+      linear-gradient(135deg, var(--pink-soft), var(--pink), var(--pink-deep));
+    border:2px solid rgba(255,227,236,.75);
+  }
+  .modal-title-box{flex:1 1 auto;min-width:0;}
+  .modal-title-box h3{
+    margin:0;color:var(--pink);font-size:1.15rem;letter-spacing:1px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .portrait-thumb{
+    position:relative;width:56px;height:76px;flex:0 0 auto;border-radius:12px;
+    border:1px solid rgba(255,186,207,.45);
+    background:
+      radial-gradient(circle at 30% 20%, rgba(255,255,255,.18), transparent 50%),
+      linear-gradient(160deg, rgba(255,186,207,.22), rgba(128,116,118,.35));
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;padding:0;transition:.2s ease;
+  }
+  .portrait-thumb:hover{
+    transform:translateY(-2px);border-color:rgba(255,186,207,.85);
+    box-shadow:0 8px 20px rgba(247,143,179,.35);
+  }
+  .portrait-thumb .portrait-emoji{font-size:1.65rem;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35));}
+  .portrait-thumb .portrait-tag{
+    position:absolute;left:0;right:0;bottom:0;
+    font-size:.58rem;text-align:center;padding:2px 0;
+    background:rgba(42,35,37,.78);color:var(--pink-soft);letter-spacing:1px;
+  }
+
+  /* 一键复制人物全部信息 */
+  .modal-copy-all-btn{
+    display:block;width:100%;
+    border:1px solid rgba(255,186,207,.45);
+    background:rgba(255,186,207,.12);
+    color:var(--pink);border-radius:12px;
+    padding:8px 12px;margin-bottom:12px;
+    font-size:.8rem;font-weight:700;letter-spacing:1px;
+    transition:.2s ease;text-align:center;
+  }
+  .modal-copy-all-btn:hover{
+    background:linear-gradient(135deg,var(--pink),var(--pink-deep));
+    color:#3A2F33;border-color:transparent;
+  }
+
+  .lightbox-mask{
+    position:fixed;inset:0;z-index:500;background:rgba(10,8,9,.86);
+    display:flex;align-items:center;justify-content:center;padding:20px;
+    opacity:0;visibility:hidden;transition:.22s ease;
+  }
+  .lightbox-mask.open{opacity:1;visibility:visible;}
+  .lightbox-box{
+    position:relative;width:min(420px, 92vw);max-height:88vh;
+    display:flex;flex-direction:column;align-items:center;gap:10px;
+  }
+  .lightbox-stage{
+    width:100%;aspect-ratio:3 / 4;max-height:74vh;border-radius:18px;
+    border:1px solid rgba(255,186,207,.45);
+    background:
+      radial-gradient(circle at 50% 35%, rgba(255,186,207,.28), transparent 65%),
+      linear-gradient(160deg, #3E3437, #241D1F);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:10px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.65);
+  }
+  .lightbox-stage .lb-emoji{font-size:5rem;filter:drop-shadow(0 10px 26px rgba(0,0,0,.45));}
+  .lightbox-stage .lb-name{color:var(--pink);font-size:1rem;font-weight:800;letter-spacing:1.5px;}
+  .lightbox-stage .lb-hint{color:var(--gray-soft);font-size:.74rem;letter-spacing:1px;}
+  .lightbox-close{
+    position:absolute;right:-4px;top:-44px;width:34px;height:34px;border-radius:50%;
+    border:1px solid rgba(255,186,207,.45);background:rgba(58,48,51,.95);
+    color:var(--pink-soft);font-size:1rem;line-height:1;z-index:2;
+  }
+  .lightbox-close:hover{background:rgba(255,186,207,.3);}
+
+  .profile-group{
+    background:rgba(255,186,207,.06);
+    border:1px solid rgba(255,186,207,.18);
+    border-radius:14px;padding:10px 12px;margin-bottom:10px;clear:both;
+  }
+  /* 点击文字即可复制 */
+  .profile-row{
+    display:flex;gap:8px;font-size:.82rem;line-height:1.7;color:var(--pink-soft);
+    border-bottom:1px dashed rgba(255,186,207,.12);padding:3px 4px;
+    align-items:flex-start;
+    cursor:pointer;
+    border-radius:8px;
+    transition:.16s ease;
+  }
+  .profile-row:hover{
+    background:rgba(255,186,207,.12);
+  }
+  .profile-row:active{
+    background:rgba(255,186,207,.22);
+  }
+  .profile-row:last-child{border-bottom:none;}
+  .profile-row .p-label{
+    flex:0 0 74px;color:var(--pink);font-weight:700;letter-spacing:.5px;
+  }
+  .profile-row .p-val{
+    flex:1 1 auto;color:var(--gray-soft);word-break:break-word;
+  }
+
+  .modal-nav{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    margin-top:12px;padding-top:12px;
+    border-top:1px solid rgba(255,186,207,.18);
+  }
+  .modal-nav-btn{
+    border:1px solid rgba(255,186,207,.4);
+    background:rgba(255,186,207,.1);color:var(--pink-soft);
+    padding:7px 14px;border-radius:999px;font-size:.8rem;font-weight:600;
+    transition:.2s ease;
+  }
+  .modal-nav-btn:hover{
+    background:linear-gradient(135deg,var(--pink),var(--pink-deep));
+    color:#3A2F33;border-color:transparent;
+  }
+  .modal-index{color:var(--gray-soft);font-size:.76rem;letter-spacing:1px;}
+
+  /* ========== 日历 ========== */
+  .calendar-panel{
+    background:linear-gradient(160deg, rgba(58,48,51,.92), rgba(46,38,40,.92));
+    border-radius:var(--radius);
+    border:1px solid rgba(255,186,207,.22);
+    box-shadow:0 10px 26px rgba(0,0,0,.3);
+    padding:18px 14px 16px;
+  }
+  .cal-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;}
+  .cal-title{color:var(--pink);font-size:1.1rem;font-weight:800;letter-spacing:1px;}
+  .cal-nav{display:flex;gap:8px;}
+  .cal-nav button{
+    border:1px solid rgba(255,186,207,.4);
+    background:rgba(255,186,207,.1);color:var(--pink-soft);
+    width:34px;height:34px;border-radius:10px;font-size:.95rem;font-weight:700;
+    transition:.2s ease;
+  }
+  .cal-nav button:hover{
+    background:linear-gradient(135deg,var(--pink),var(--pink-deep));
+    color:#3A2F33;
+  }
+  .cal-weekdays,
+  .cal-days{display:grid;grid-template-columns:repeat(7, 1fr);gap:6px;}
+  .cal-weekdays{margin-bottom:6px;}
+  .cal-weekdays div{
+    text-align:center;color:var(--gray-soft);font-size:.74rem;
+    font-weight:600;letter-spacing:1px;padding:4px 0;
+  }
+  .cal-day{
+    min-height:54px;border-radius:12px;
+    background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,186,207,.14);
+    padding:6px 6px 4px;display:flex;flex-direction:column;gap:3px;position:relative;
+  }
+  .cal-day.blank{background:transparent;border-color:transparent;}
+  .cal-day .dnum{font-size:.78rem;color:var(--pink-soft);font-weight:700;}
+  .cal-day.today{
+    border-color:var(--pink);
+    box-shadow:0 0 0 1px rgba(255,186,207,.4) inset, 0 0 12px rgba(255,186,207,.28);
+  }
+  .cal-day.today .dnum{color:var(--pink);}
+  .cal-birthday{
+    font-size:.64rem;line-height:1.2;padding:2px 4px;border-radius:6px;
+    background:linear-gradient(135deg,var(--pink),var(--pink-deep));
+    color:#3A2F33;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .cal-legend{
+    margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    font-size:.74rem;color:var(--gray-soft);
+  }
+  .legend-dot{
+    width:10px;height:10px;border-radius:3px;
+    background:linear-gradient(135deg,var(--pink),var(--pink-deep));
+    display:inline-block;
+  }
+
+  /* ========== 翻页式生日倒计时 ========== */
+  .flip-countdown{
+    margin-top:18px;
+    background:linear-gradient(160deg, rgba(58,48,51,.92), rgba(46,38,40,.92));
+    border-radius:var(--radius);
+    border:1px solid rgba(255,186,207,.22);
+    box-shadow:0 10px 26px rgba(0,0,0,.3);
+    padding:18px 16px;text-align:center;
+  }
+  .flip-title{color:var(--pink-soft);font-size:.9rem;font-weight:700;letter-spacing:1px;margin-bottom:10px;}
+  .flip-target{color:var(--gray-soft);font-size:.78rem;margin-bottom:12px;}
+  .flip-row{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;}
+  .flip-unit{display:flex;flex-direction:column;align-items:center;gap:4px;}
+  .flip-card{
+    min-width:54px;padding:10px 6px;border-radius:12px;
+    background:linear-gradient(180deg, rgba(255,227,236,.22), rgba(255,186,207,.08));
+    border:1px solid rgba(255,186,207,.45);
+    color:var(--pink);font-size:1.35rem;font-weight:800;line-height:1;
+    font-variant-numeric:tabular-nums;
+    box-shadow:inset 0 -3px 0 rgba(0,0,0,.25), 0 4px 12px rgba(0,0,0,.25);
+    position:relative;overflow:hidden;
+  }
+  .flip-card::after{
+    content:"";position:absolute;left:0;right:0;top:50%;height:1px;
+    background:rgba(42,35,37,.45);
+  }
+  .flip-unit span{font-size:.7rem;color:var(--gray-soft);letter-spacing:1px;}
+  .flip-colon{color:var(--pink-deep);font-size:1.2rem;font-weight:800;margin-top:-14px;}
+
+  /* ========== 本月生日列表 ========== */
+  .month-birthday-panel{
+    margin-top:18px;
+    background:linear-gradient(160deg, rgba(58,48,51,.92), rgba(46,38,40,.92));
+    border-radius:var(--radius);
+    border:1px solid rgba(255,186,207,.22);
+    box-shadow:0 10px 26px rgba(0,0,0,.3);
+    padding:18px 14px 16px;
+  }
+  .month-birthday-title{
+    margin:0 0 4px;color:var(--pink);font-size:1.05rem;
+    font-weight:800;letter-spacing:1px;
+  }
+  .month-birthday-sub{
+    margin:0 0 12px;color:var(--gray-soft);font-size:.76rem;
+  }
+  .month-birthday-grid{
+    display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:10px;
+  }
+  .month-bd-card{
+    background:rgba(255,186,207,.08);
+    border:1px solid rgba(255,186,207,.24);
+    border-radius:12px;padding:10px 8px;text-align:center;
+    display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;
+  }
+  .month-bd-card .mbd-day{
+    color:var(--pink);font-size:.84rem;font-weight:800;letter-spacing:.5px;
+  }
+  .month-bd-card .mbd-name{
+    color:var(--pink-soft);font-size:.78rem;font-weight:700;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;
+  }
+  .month-bd-empty{
+    grid-column:1 / -1;color:var(--gray-soft);font-size:.82rem;
+    text-align:center;padding:10px 0;
+  }
+
+  /* ========== 星座分类界面 ========== */
+  .zodiac-panel{
+    margin-top:18px;
+    background:linear-gradient(160deg, rgba(58,48,51,.92), rgba(46,38,40,.92));
+    border-radius:var(--radius);
+    border:1px solid rgba(255,186,207,.22);
+    box-shadow:0 10px 26px rgba(0,0,0,.3);
+    padding:18px 14px 16px;
+  }
+  .zodiac-title{margin:0 0 4px;color:var(--pink);font-size:1.05rem;font-weight:800;letter-spacing:1px;}
+  .zodiac-sub{margin:0 0 12px;color:var(--gray-soft);font-size:.76rem;}
+  .zodiac-grid{display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:10px;}
+  .zodiac-card{
+    background:rgba(255,186,207,.07);
+    border:1px solid rgba(255,186,207,.2);
+    border-radius:12px;padding:10px 10px;text-align:center;
+    color:var(--pink-soft);transition:.2s ease;
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+  }
+  .zodiac-card:hover{
+    transform:translateY(-3px);border-color:rgba(255,186,207,.8);
+    box-shadow:0 8px 20px rgba(247,143,179,.25);
+  }
+  .zodiac-card .zc-ico{font-size:1.2rem;line-height:1;color:var(--pink);}
+  .zodiac-card .zc-name{font-size:.84rem;font-weight:800;color:var(--pink);}
+  .zodiac-card .zc-range{font-size:.64rem;color:var(--gray-soft);}
+  .zodiac-card .zc-count{font-size:.68rem;color:var(--pink-soft);}
+
+  .zodiac-modal-mask{
+    position:fixed;inset:0;z-index:450;background:rgba(16,12,14,.68);
+    display:flex;align-items:center;justify-content:center;padding:18px;
+    opacity:0;visibility:hidden;transition:.22s ease;
+  }
+  .zodiac-modal-mask.open{opacity:1;visibility:visible;}
+  .zodiac-modal-card{
+    width:min(440px, 100%);
+    background:linear-gradient(160deg, #3D3336, #2C2527);
+    border:1px solid rgba(255,186,207,.4);border-radius:20px;
+    box-shadow:0 20px 50px rgba(0,0,0,.6);
+    padding:20px 18px 16px;position:relative;
+  }
+  .zodiac-modal-close{
+    position:absolute;right:12px;top:12px;width:32px;height:32px;border-radius:50%;
+    border:1px solid rgba(255,186,207,.35);background:rgba(255,255,255,.06);
+    color:var(--pink-soft);font-size:1rem;
+  }
+  .zodiac-modal-card h3{margin:0 0 6px;color:var(--pink);font-size:1.15rem;letter-spacing:1px;}
+  .zodiac-modal-range{color:var(--gray-soft);font-size:.78rem;margin-bottom:12px;}
+  .zodiac-member-list{display:flex;flex-wrap:wrap;gap:8px;}
+  .zodiac-member-chip{
+    border:1px solid rgba(255,186,207,.32);
+    background:rgba(255,186,207,.1);
+    color:var(--pink-soft);border-radius:999px;
+    padding:5px 12px;font-size:.8rem;font-weight:600;
+  }
+
+  /* ========== 关于板块（居中、内部左对齐） ========== */
+  .contact-panel{
+    background:linear-gradient(160deg, rgba(58,48,51,.92), rgba(46,38,40,.92));
+    border-radius:var(--radius);
+    border:1px solid rgba(255,186,207,.24);
+    box-shadow:0 10px 26px rgba(0,0,0,.3);
+    padding:26px 18px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+  }
+  .contact-panel h3{
+    margin:0 0 6px;
+    color:var(--pink);
+    font-size:1.12rem;
+    letter-spacing:1px;
+    font-weight:800;
+    text-align:center;
+  }
+  .contact-author{
+    margin:0 0 18px;
+    color:var(--gray-soft);
+    font-size:.82rem;
+    letter-spacing:.8px;
+    text-align:center;
+  }
+  .contact-list{
+    width:min(340px, 100%);
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:10px;
+  }
+  .contact-item{
+    width:100%;
+    background:rgba(255,186,207,.08);
+    border:1px solid rgba(255,186,207,.22);
+    border-radius:12px;
+    padding:10px 14px;
+    color:var(--pink-soft);
+    font-size:.88rem;
+    font-weight:700;
+    letter-spacing:.5px;
+    text-align:left;
+    transition:.2s ease;
+    cursor:pointer;
+    user-select:none;
+  }
+  .contact-item:hover{
+    background:rgba(255,186,207,.16);
+    border-color:rgba(255,186,207,.7);
+  }
+  .contact-item:active{
+    background:rgba(255,186,207,.24);
+  }
+
+  /* ========== 底部版权页脚 ========== */
+  footer.site-footer{
+    position:relative;z-index:1;
+    border-top:1px solid rgba(255,186,207,.18);
+    background:linear-gradient(180deg, rgba(42,35,37,.35), rgba(28,22,24,.85));
+    padding:22px 18px 28px;text-align:center;
+  }
+  .footer-inner{
+    max-width:1120px;margin:0 auto;
+    display:flex;flex-direction:column;align-items:center;gap:6px;
+  }
+  .footer-brand{color:var(--pink);font-size:.9rem;font-weight:800;letter-spacing:2px;}
+  .footer-brand small{
+    color:var(--gray-soft);font-weight:500;letter-spacing:1.5px;
+    font-size:.72rem;margin-left:6px;
+  }
+  .footer-copy{color:var(--gray-soft);font-size:.78rem;letter-spacing:.8px;}
+
+  /* 复制提示 */
+  .copy-toast{
+    position:fixed;left:50%;bottom:86px;
+    transform:translateX(-50%) translateY(10px);z-index:600;
+    background:linear-gradient(135deg, rgba(255,186,207,.96), rgba(247,143,179,.96));
+    color:#3A2F33;font-size:.82rem;font-weight:800;
+    padding:8px 16px;border-radius:999px;
+    box-shadow:0 10px 24px rgba(247,143,179,.45);
+    opacity:0;visibility:hidden;pointer-events:none;transition:.24s ease;white-space:nowrap;
+  }
+  .copy-toast.show{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0);}
+
+  /* ========== 响应式 ========== */
+  @media (max-width:680px){
+    .nav-wrap{padding:8px 12px;gap:8px;}
+    .brand{font-size:.95rem;}
+    .logo-btn{width:32px;height:32px;}
+    .brand small{display:none;}
+    .brand-tabs{gap:4px;padding:2px 0;}
+    .brand-tab{font-size:.74rem;padding:5px 8px;}
+    .menu-toggle{width:40px;height:40px;border-radius:10px;}
+    .nav-panel{right:12px;top:58px;width:220px;max-height:calc(100vh - 80px);}
+    .home-intro{padding:26px 16px 30px;border-radius:22px;gap:14px;}
+    .home-intro h1{font-size:clamp(1.5rem, 6.6vw, 2rem);letter-spacing:1px;}
+    .home-intro .hero-sub{font-size:clamp(.68rem, 3.2vw, .85rem);letter-spacing:0;}
+    .donut-planet{width:180px;height:180px;}
+    main{padding:0 12px 60px;}
+    .sec-head h2{font-size:1.3rem;}
+    .back-home-btn{font-size:.76rem;padding:5px 12px;}
+
+    .board-grid.cols-4{gap:8px;}
+    .board-grid.cols-3{gap:8px;}
+    .board-entry-btn{padding:14px 6px;font-size:.82rem;letter-spacing:.5px;}
+
+    .to-top-btn{width:38px;height:38px;font-size:1.05rem;}
+
+    .search-box{padding:7px 12px;}
+    .search-input{font-size:.82rem;}
+
+    .char-grid{gap:14px 6px;padding:16px 8px;}
+    .char-avatar{width:52px;height:52px;font-size:1.3rem;}
+    .char-name{font-size:.68rem;}
+
+    .calendar-panel{padding:14px 8px 12px;}
+    .cal-day{min-height:46px;padding:4px;}
+    .cal-day .dnum{font-size:.68rem;}
+    .cal-birthday{font-size:.56rem;padding:1px 3px;}
+
+    .flip-card{min-width:46px;font-size:1.15rem;padding:8px 4px;}
+    .flip-row{gap:6px;}
+
+    .month-birthday-grid{grid-template-columns:repeat(4, minmax(0, 1fr));gap:6px;}
+    .month-bd-card{padding:8px 4px;}
+    .month-bd-card .mbd-day{font-size:.74rem;}
+    .month-bd-card .mbd-name{font-size:.68rem;}
+
+    .modal-nav-btn{font-size:.74rem;padding:6px 11px;}
+    .guide-card{padding:20px 16px 16px;}
+    .praise-toast{font-size:.82rem;padding:9px 16px;bottom:26px;}
+
+    .modal-card{padding:18px 14px 14px;}
+    .modal-avatar{width:54px;height:54px;font-size:1.45rem;}
+    .portrait-thumb{width:48px;height:66px;}
+    .portrait-thumb .portrait-emoji{font-size:1.35rem;}
+    .profile-row{font-size:.78rem;}
+    .profile-row .p-label{flex:0 0 66px;}
+    .modal-to-top{right:4px;width:32px;height:32px;font-size:.9rem;}
+
+    .zodiac-grid{grid-template-columns:repeat(3, minmax(0, 1fr));gap:6px;}
+    .zodiac-card{padding:8px 4px;}
+    .zodiac-card .zc-name{font-size:.76rem;}
+    .zodiac-card .zc-range{font-size:.58rem;}
+
+    .contact-panel{padding:20px 12px;}
+    .contact-item{font-size:.82rem;padding:9px 12px;}
+
+    footer.site-footer{padding:18px 12px 24px;}
+  }
+  @media (max-width:420px){
+    .donut-planet{width:150px;height:150px;}
+    .char-avatar{width:48px;height:48px;font-size:1.2rem;}
+    .char-name{font-size:.62rem;}
+    .cal-day{min-height:40px;}
+    .board-grid.cols-4{gap:6px;}
+    .board-grid.cols-3{gap:6px;}
+    .board-entry-btn{padding:12px 4px;font-size:.76rem;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ 加载缓冲界面 ============ -->
+<div class="loader-screen" id="loaderScreen" role="status" aria-live="polite">
+  <div class="loader-text">09の宇宙加载中……</div>
+  <div class="loader-bar">
+    <div class="loader-fill" id="loaderFill"></div>
+  </div>
+  <div class="loader-percent" id="loaderPercent">0%</div>
+</div>
+
+<!-- 星空背景 -->
+<div class="star-field" id="starField" aria-hidden="true"></div>
+
+<!-- ============ 顶部栏 ============ -->
+<header class="site-header">
+  <div class="nav-wrap">
+    <div class="brand">
+      <button class="logo-btn" id="logoBtn" aria-label="返回首页" title="返回首页">
+        <svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PINK DONUT Logo">
+          <rect x="88" y="42" width="22" height="58" rx="11" fill="#FFBACF"/>
+          <rect x="130" y="42" width="22" height="58" rx="11" fill="#FFBACF"/>
+          <circle cx="120" cy="142" r="74" fill="#FFBACF"/>
+          <circle cx="120" cy="142" r="52" fill="#807476"/>
+          <path d="M66 158 A56 56 0 0 1 74 118" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+          <path d="M174 152 A58 58 0 0 0 166 112" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+          <g fill="#FFE3EC">
+            <rect x="106" y="80" width="10" height="4" rx="2" transform="rotate(-10 111 82)"/>
+            <rect x="140" y="86" width="10" height="4" rx="2" transform="rotate(24 145 88)"/>
+            <rect x="82" y="112" width="9" height="4" rx="2" transform="rotate(18 86 114)"/>
+            <rect x="166" y="120" width="9" height="4" rx="2" transform="rotate(-20 170 122)"/>
+            <rect x="96" y="196" width="10" height="4" rx="2" transform="rotate(-10 101 198)"/>
+            <rect x="136" y="190" width="10" height="4" rx="2" transform="rotate(16 141 192)"/>
+            <rect x="158" y="176" width="9" height="4" rx="2" transform="rotate(-25 162 178)"/>
+          </g>
+          <g fill="#807476">
+            <rect x="90" y="96" width="8" height="4" rx="2" transform="rotate(32 94 98)"/>
+            <rect x="148" y="96" width="8" height="4" rx="2" transform="rotate(-28 152 98)"/>
+            <rect x="82" y="156" width="8" height="4" rx="2" transform="rotate(-8 86 158)"/>
+            <rect x="152" y="192" width="8" height="4" rx="2" transform="rotate(12 156 194)"/>
+          </g>
+          <g fill="#FFBACF">
+            <rect x="108" y="116" width="12" height="4" rx="2" transform="rotate(-14 114 118)"/>
+            <rect x="132" y="110" width="10" height="4" rx="2" transform="rotate(24 137 112)"/>
+            <rect x="86" y="140" width="9" height="4" rx="2" transform="rotate(6 90 142)"/>
+            <rect x="146" y="144" width="9" height="4" rx="2" transform="rotate(-18 150 146)"/>
+            <rect x="118" y="168" width="10" height="4" rx="2" transform="rotate(10 123 170)"/>
+            <rect x="134" y="176" width="9" height="4" rx="2" transform="rotate(-12 138 178)"/>
+          </g>
+        </svg>
+      </button>
+
+      <div class="brand-tabs" role="tablist" aria-label="板块快捷跳转">
+        <button class="brand-tab" data-target="characters" role="tab" aria-selected="false">人物</button>
+        <button class="brand-tab" data-target="texts" role="tab" aria-selected="false">文字</button>
+        <button class="brand-tab" data-target="pictures" role="tab" aria-selected="false">图画</button>
+        <button class="brand-tab" data-target="birthday" role="tab" aria-selected="false">生日</button>
+        <button class="brand-tab" data-target="about" role="tab" aria-selected="false">关于</button>
+      </div>
+    </div>
+
+    <button class="menu-toggle" id="menuToggle" aria-label="打开三条杠目录表" aria-expanded="false" aria-controls="navPanel" title="目录表">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+  </div>
+
+  <div class="nav-panel" id="navPanel" role="tablist" aria-label="三条杠目录表">
+    <div class="nav-panel-title">目录表 · 快速跳转</div>
+    <button class="home-btn" data-target="home">首页</button>
+    <button class="tab-btn" data-target="characters" role="tab" aria-selected="false">人物</button>
+    <button class="tab-btn" data-target="texts" role="tab" aria-selected="false">文字</button>
+    <button class="tab-btn" data-target="pictures" role="tab" aria-selected="false">图画</button>
+    <button class="tab-btn" data-target="birthday" role="tab" aria-selected="false">生日</button>
+    <button class="tab-btn" data-target="about" role="tab" aria-selected="false">关于</button>
+  </div>
+</header>
+
+<div class="nav-overlay" id="navOverlay"></div>
+
+<main>
+  <!-- ============ 首页 ============ -->
+  <section id="home" class="section active" aria-label="首页">
+    <div class="home-intro">
+      <div class="home-intro-inner">
+        <h1>欢迎来到 <span class="accent">粉烬世界</span></h1>
+        <p class="hero-sub">在粉色灰烬落下之时，一起拥抱这个世界吧。</p>
+      </div>
+      <button class="donut-planet" id="donutPlanetBtn" aria-label="查看阅读指南" title="点击查看阅读指南">
+        <svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="甜甜圈星球">
+          <rect x="88" y="42" width="22" height="58" rx="11" fill="#FFBACF"/>
+          <rect x="130" y="42" width="22" height="58" rx="11" fill="#FFBACF"/>
+          <circle cx="120" cy="142" r="74" fill="#FFBACF"/>
+          <circle cx="120" cy="142" r="52" fill="#807476"/>
+          <path d="M66 158 A56 56 0 0 1 74 118" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+          <path d="M174 152 A58 58 0 0 0 166 112" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+          <g fill="#FFE3EC">
+            <rect x="106" y="80" width="10" height="4" rx="2" transform="rotate(-10 111 82)"/>
+            <rect x="140" y="86" width="10" height="4" rx="2" transform="rotate(24 145 88)"/>
+            <rect x="82" y="112" width="9" height="4" rx="2" transform="rotate(18 86 114)"/>
+            <rect x="166" y="120" width="9" height="4" rx="2" transform="rotate(-20 170 122)"/>
+            <rect x="96" y="196" width="10" height="4" rx="2" transform="rotate(-10 101 198)"/>
+            <rect x="136" y="190" width="10" height="4" rx="2" transform="rotate(16 141 192)"/>
+            <rect x="158" y="176" width="9" height="4" rx="2" transform="rotate(-25 162 178)"/>
+          </g>
+          <g fill="#807476">
+            <rect x="90" y="96" width="8" height="4" rx="2" transform="rotate(32 94 98)"/>
+            <rect x="148" y="96" width="8" height="4" rx="2" transform="rotate(-28 152 98)"/>
+            <rect x="82" y="156" width="8" height="4" rx="2" transform="rotate(-8 86 158)"/>
+            <rect x="152" y="192" width="8" height="4" rx="2" transform="rotate(12 156 194)"/>
+          </g>
+          <g fill="#FFBACF">
+            <rect x="108" y="116" width="12" height="4" rx="2" transform="rotate(-14 114 118)"/>
+            <rect x="132" y="110" width="10" height="4" rx="2" transform="rotate(24 137 112)"/>
+            <rect x="86" y="140" width="9" height="4" rx="2" transform="rotate(6 90 142)"/>
+            <rect x="146" y="144" width="9" height="4" rx="2" transform="rotate(-18 150 146)"/>
+            <rect x="118" y="168" width="10" height="4" rx="2" transform="rotate(10 123 170)"/>
+            <rect x="134" y="176" width="9" height="4" rx="2" transform="rotate(-12 138 178)"/>
+          </g>
+        </svg>
+      </button>
+      <div class="planet-hint">点击甜甜圈查看阅读指南</div>
+    </div>
+
+    <div class="to-top-wrap">
+      <button class="to-top-btn" data-to-top aria-label="回到顶部" title="回到顶部">↑</button>
+    </div>
+  </section>
+
+  <!-- ============ 人物 ============ -->
+  <section id="characters" class="section" role="tabpanel">
+    <div class="sec-head">
+      <h2>人物</h2>
+      <button class="back-home-btn" data-target="home">回到首页</button>
+    </div>
+
+    <div class="search-wrap">
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input class="search-input" id="charSearch" type="text" placeholder="搜索人物名字…" autocomplete="off" aria-label="搜索人物">
+        <button class="search-clear" id="charSearchClear" aria-label="清空搜索" title="清空">✕</button>
+      </div>
+      <span class="search-count" id="charSearchCount"></span>
+    </div>
+
+    <div class="char-grid" id="charGrid">
+      <div class="char-empty-search" id="charEmptySearch">没有找到匹配的人物</div>
+    </div>
+    <div class="to-top-wrap">
+      <button class="to-top-btn" data-to-top aria-label="回到顶部" title="回到顶部">↑</button>
+    </div>
+  </section>
+
+  <!-- ============ 文字（四个小板块） ============ -->
+  <section id="texts" class="section" role="tabpanel">
+    <div class="sec-head">
+      <h2>文字</h2>
+      <button class="back-home-btn" data-target="home">回到首页</button>
+    </div>
+
+    <div id="textsHub">
+      <div class="board-grid cols-4">
+        <button class="board-entry-btn" data-board-view="textsMainView">主线</button>
+        <button class="board-entry-btn" data-board-view="textsDoodleView">摸鱼</button>
+        <button class="board-entry-btn" data-board-view="textsJokeView">段子</button>
+        <button class="board-entry-btn" data-board-view="textsFanView">二创</button>
+      </div>
+    </div>
+
+    <div class="board-detail-view" id="textsMainView">
+      <button class="board-back-btn" data-board-back>← 返回文字</button>
+      <div class="empty-hint">主线文字内容后续补充</div>
+    </div>
+
+    <div class="board-detail-view" id="textsDoodleView">
+      <button class="board-back-btn" data-board-back>← 返回文字</button>
+      <div class="empty-hint">摸鱼文字内容后续补充</div>
+    </div>
+
+    <div class="board-detail-view" id="textsJokeView">
+      <button class="board-back-btn" data-board-back>← 返回文字</button>
+      <div class="empty-hint">段子内容后续补充</div>
+    </div>
+
+    <div class="board-detail-view" id="textsFanView">
+      <button class="board-back-btn" data-board-back>← 返回文字</button>
+      <div class="empty-hint">二创文字内容后续补充</div>
+    </div>
+
+    <div class="to-top-wrap">
+      <button class="to-top-btn" data-to-top aria-label="回到顶部" title="回到顶部">↑</button>
+    </div>
+  </section>
+
+  <!-- ============ 图画（三个小板块） ============ -->
+  <section id="pictures" class="section" role="tabpanel">
+    <div class="sec-head">
+      <h2>图画</h2>
+      <button class="back-home-btn" data-target="home">回到首页</button>
+    </div>
+
+    <div id="picturesHub">
+      <div class="board-grid cols-3">
+        <button class="board-entry-btn" data-board-view="picturesOfficialView">官方</button>
+        <button class="board-entry-btn" data-board-view="picturesDoodleView">摸鱼</button>
+        <button class="board-entry-btn" data-board-view="picturesFanView">二创</button>
+      </div>
+    </div>
+
+    <div class="board-detail-view" id="picturesOfficialView">
+      <button class="board-back-btn" data-board-back>← 返回图画</button>
+      <div class="empty-hint">官方图画内容后续补充</div>
+    </div>
+
+    <div class="board-detail-view" id="picturesDoodleView">
+      <button class="board-back-btn" data-board-back>← 返回图画</button>
+      <div class="empty-hint">摸鱼图画内容后续补充</div>
+    </div>
+
+    <div class="board-detail-view" id="picturesFanView">
+      <button class="board-back-btn" data-board-back>← 返回图画</button>
+      <div class="empty-hint">二创图画内容后续补充</div>
+    </div>
+
+    <div class="to-top-wrap">
+      <button class="to-top-btn" data-to-top aria-label="回到顶部" title="回到顶部">↑</button>
+    </div>
+  </section>
+
+  <!-- ============ 生日 ============ -->
+  <section id="birthday" class="section" role="tabpanel">
+    <div class="sec-head">
+      <h2>生日</h2>
+      <button class="back-home-btn" data-target="home">回到首页</button>
+    </div>
+
+    <div class="calendar-panel">
+      <div class="cal-top">
+        <div class="cal-title" id="calTitle">---- 年 -- 月</div>
+        <div class="cal-nav">
+          <button id="calPrev" aria-label="上个月">‹</button>
+          <button id="calNext" aria-label="下个月">›</button>
+        </div>
+      </div>
+      <div class="cal-weekdays">
+        <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+      </div>
+      <div class="cal-days" id="calDays"></div>
+      <div class="cal-legend">
+        <span class="legend-dot"></span>
+        <span>粉色标签 = 角色生日</span>
+      </div>
+    </div>
+
+    <div class="flip-countdown">
+      <div class="flip-title">距离最近一次生日还有</div>
+      <div class="flip-target" id="nextBirthdayTarget">目标：待定</div>
+      <div class="flip-row" id="flipRow">
+        <div class="flip-unit">
+          <div class="flip-card" id="flipDay">--</div>
+          <span>天</span>
+        </div>
+        <div class="flip-colon">:</div>
+        <div class="flip-unit">
+          <div class="flip-card" id="flipHour">--</div>
+          <span>时</span>
+        </div>
+        <div class="flip-colon">:</div>
+        <div class="flip-unit">
+          <div class="flip-card" id="flipMin">--</div>
+          <span>分</span>
+        </div>
+        <div class="flip-colon">:</div>
+        <div class="flip-unit">
+          <div class="flip-card" id="flipSec">--</div>
+          <span>秒</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="month-birthday-panel">
+      <h3 class="month-birthday-title">本月生日</h3>
+      <p class="month-birthday-sub" id="monthBirthdaySub">当前月份：-- 月</p>
+      <div class="month-birthday-grid" id="monthBirthdayGrid"></div>
+    </div>
+
+    <div class="zodiac-panel">
+      <h3 class="zodiac-title">星座分类</h3>
+      <p class="zodiac-sub">点击星座可查看该星座下的角色</p>
+      <div class="zodiac-grid" id="zodiacGrid"></div>
+    </div>
+
+    <div class="to-top-wrap">
+      <button class="to-top-btn" data-to-top aria-label="回到顶部" title="回到顶部">↑</button>
+    </div>
+  </section>
+
+  <!-- ============ 关于 ============ -->
+  <section id="about" class="section" role="tabpanel">
+    <div class="sec-head">
+      <h2>关于</h2>
+      <button class="back-home-btn" data-target="home">回到首页</button>
+    </div>
+
+    <div class="contact-panel">
+      <h3>创作者信息与联系方式</h3>
+      <p class="contact-author">作者：PUKIN09</p>
+      <div class="contact-list">
+        <div class="contact-item" data-copy-text="QQ：2814387573">QQ：2814387573</div>
+        <div class="contact-item" data-copy-text="微信：PUKIN09">微信：PUKIN09</div>
+        <div class="contact-item" data-copy-text="小红书：09の宇宙">小红书：09の宇宙</div>
+        <div class="contact-item" data-copy-text="LOFTER：PUKIN09">LOFTER：PUKIN09</div>
+        <div class="contact-item" data-copy-text="哔哩哔哩：_PUKIN_">哔哩哔哩：_PUKIN_</div>
+      </div>
+    </div>
+
+    <div class="to-top-wrap">
+      <button class="to-top-btn" data-to-top aria-label="回到顶部" title="回到顶部">↑</button>
+    </div>
+  </section>
+</main>
+
+<!-- ============ 底部版权页脚 ============ -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">粉烬世界 <small>PINK DONUT</small></div>
+    <div class="footer-copy">© 2026 粉烬世界（PINK DONUT）</div>
+  </div>
+</footer>
+
+<!-- ============ 阅读指南弹窗 ============ -->
+<div class="guide-mask" id="guideMask" aria-hidden="true">
+  <div class="guide-card" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <h3 class="guide-title" id="guideTitle">阅读指南</h3>
+    <ul class="guide-list">
+      <li><span class="num">①</span><span>此网站为个人oc世界观网站</span></li>
+      <li><span class="num">②</span><span>所有设定都为虚拟，不追求现实</span></li>
+      <li><span class="num">③</span><span>不接受任何盈利形式的转载盗用</span></li>
+      <li><span class="num">④</span><span>想到再写</span></li>
+    </ul>
+    <button class="guide-ok-btn" id="guideOkBtn">我明白了</button>
+  </div>
+</div>
+
+<!-- 称赞颜文字弹出 -->
+<div class="praise-toast" id="praiseToast" aria-live="polite">(｡•̀ᴗ-)✧ 好耶！你真是最棒的甜甜圈酱！</div>
+
+<!-- 复制提示 -->
+<div class="copy-toast" id="copyToast" aria-live="polite">已复制！</div>
+
+<!-- 人物详情弹窗 -->
+<div class="modal-mask" id="charModal" aria-hidden="true">
+  <div class="modal-wrap">
+    <button class="modal-to-top" id="modalToTop" aria-label="回到顶部" title="回到顶部">↑</button>
+    <div class="modal-card" id="modalCard" role="dialog" aria-modal="true" aria-labelledby="modalName">
+      <button class="modal-close" id="modalClose" aria-label="关闭">✕</button>
+
+      <div class="modal-top">
+        <div class="modal-avatar" id="modalAvatar">🌸</div>
+        <div class="modal-title-box">
+          <h3 id="modalName">名字</h3>
+        </div>
+        <button class="portrait-thumb" id="portraitThumb" type="button" aria-label="查看立绘大图" title="点击查看立绘大图">
+          <span class="portrait-emoji" id="portraitEmoji">🌸</span>
+          <span class="portrait-tag">立绘</span>
+        </button>
+      </div>
+
+      <button class="modal-copy-all-btn" id="modalCopyAllBtn" type="button">一键复制该角色全部信息</button>
+
+      <div id="modalProfileBody"></div>
+
+      <div class="modal-nav">
+        <button class="modal-nav-btn" id="modalPrev">‹ 上一个</button>
+        <span class="modal-index" id="modalIndex">1 / 96</span>
+        <button class="modal-nav-btn" id="modalNext">下一个 ›</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 立绘大图预览弹窗 -->
+<div class="lightbox-mask" id="lightboxMask" aria-hidden="true">
+  <div class="lightbox-box" role="dialog" aria-modal="true" aria-label="立绘预览">
+    <button class="lightbox-close" id="lightboxClose" aria-label="关闭立绘预览">✕</button>
+    <div class="lightbox-stage">
+      <div class="lb-emoji" id="lightboxEmoji">🌸</div>
+      <div class="lb-name" id="lightboxName">角色名</div>
+      <div class="lb-hint">立绘占位（后续替换为图片）</div>
+    </div>
+  </div>
+</div>
+
+<!-- 星座成员弹窗 -->
+<div class="zodiac-modal-mask" id="zodiacModal" aria-hidden="true">
+  <div class="zodiac-modal-card" role="dialog" aria-modal="true" aria-labelledby="zodiacModalTitle">
+    <button class="zodiac-modal-close" id="zodiacModalClose" aria-label="关闭">✕</button>
+    <h3 id="zodiacModalTitle">星座</h3>
+    <div class="zodiac-modal-range" id="zodiacModalRange"></div>
+    <div class="zodiac-member-list" id="zodiacMemberList"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ========== 加载缓冲界面 ========== */
+  var loaderScreen = document.getElementById('loaderScreen');
+  var loaderFill = document.getElementById('loaderFill');
+  var loaderPercent = document.getElementById('loaderPercent');
+
+  var progress = 0;
+  var loaderTimer = setInterval(function(){
+    if (progress < 70) {
+      progress += Math.random() * 6 + 4;
+    } else if (progress < 92) {
+      progress += Math.random() * 3 + 1.5;
+    } else {
+      progress += Math.random() * 2 + 1;
+    }
+    if (progress >= 100) {
+      progress = 100;
+      clearInterval(loaderTimer);
+      loaderFill.style.width = '100%';
+      loaderPercent.textContent = '100%';
+      setTimeout(function(){
+        loaderScreen.classList.add('done');
+        setTimeout(function(){
+          if (loaderScreen && loaderScreen.parentNode) {
+            loaderScreen.style.display = 'none';
+          }
+        }, 700);
+      }, 280);
+      return;
+    }
+    loaderFill.style.width = progress.toFixed(1) + '%';
+    loaderPercent.textContent = Math.floor(progress) + '%';
+  }, 110);
+
+  /* ========== 星空闪烁 ========== */
+  var starField = document.getElementById('starField');
+  var starCount = 42;
+  for (var s = 0; s < starCount; s++) {
+    var dot = document.createElement('span');
+    dot.className = 'star-dot';
+    var size = (Math.random() * 4 + 2).toFixed(1) + 'px';
+    dot.style.width = size;
+    dot.style.height = size;
+    dot.style.left = (Math.random() * 100).toFixed(2) + '%';
+    dot.style.top = (Math.random() * 100).toFixed(2) + '%';
+    dot.style.setProperty('--dur', (Math.random() * 2.6 + 1.8).toFixed(2) + 's');
+    dot.style.setProperty('--drift', (Math.random() * 14 + 10).toFixed(1) + 's');
+    dot.style.setProperty('--delay', (-Math.random() * 5).toFixed(2) + 's');
+    starField.appendChild(dot);
+  }
+
+  /* ========== 元素 ========== */
+  var menuToggle = document.getElementById('menuToggle');
+  var navPanel = document.getElementById('navPanel');
+  var navOverlay = document.getElementById('navOverlay');
+  var logoBtn = document.getElementById('logoBtn');
+  var donutPlanetBtn = document.getElementById('donutPlanetBtn');
+  var guideMask = document.getElementById('guideMask');
+  var guideOkBtn = document.getElementById('guideOkBtn');
+  var praiseToast = document.getElementById('praiseToast');
+  var tabBtns = Array.prototype.slice.call(document.querySelectorAll('.tab-btn'));
+  var homeBtn = document.querySelector('.home-btn');
+  var brandTabs = Array.prototype.slice.call(document.querySelectorAll('.brand-tab'));
+  var backHomeBtns = Array.prototype.slice.call(document.querySelectorAll('.back-home-btn'));
+  var toTopBtns = Array.prototype.slice.call(document.querySelectorAll('[data-to-top]'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('.section'));
+
+  /* ========== 菜单开关 ========== */
+  function openMenu() {
+    navPanel.classList.add('open');
+    navOverlay.classList.add('open');
+    menuToggle.classList.add('open');
+    menuToggle.setAttribute('aria-expanded', 'true');
+  }
+  function closeMenu() {
+    navPanel.classList.remove('open');
+    navOverlay.classList.remove('open');
+    menuToggle.classList.remove('open');
+    menuToggle.setAttribute('aria-expanded', 'false');
+  }
+  function toggleMenu() {
+    if (navPanel.classList.contains('open')) closeMenu();
+    else openMenu();
+  }
+
+  menuToggle.addEventListener('click', function(e){
+    e.stopPropagation();
+    toggleMenu();
+  });
+  navOverlay.addEventListener('click', closeMenu);
+
+  /* ========== 阅读指南弹窗 ========== */
+  var praiseTimer = null;
+  function openGuide() {
+    guideMask.classList.add('open');
+    guideMask.setAttribute('aria-hidden', 'false');
+  }
+  function closeGuide() {
+    guideMask.classList.remove('open');
+    guideMask.setAttribute('aria-hidden', 'true');
+  }
+  function showPraise() {
+    var praises = [
+      '(｡•̀ᴗ-)✧ 好耶！你真是最棒的甜甜圈酱！',
+      '(≧▽≦) 乖孩子，记住啦！',
+      '✧*｡٩(ˊᗜˋ*)و✧*｡ 太棒啦，谢谢你！',
+      '(◍•ᴗ•◍)❤ 你明白啦，一起逛粉烬世界吧！'
+    ];
+    praiseToast.textContent = praises[Math.floor(Math.random() * praises.length)];
+    praiseToast.classList.add('show');
+    if (praiseTimer) clearTimeout(praiseTimer);
+    praiseTimer = setTimeout(function(){
+      praiseToast.classList.remove('show');
+    }, 2400);
+  }
+
+  if (donutPlanetBtn) donutPlanetBtn.addEventListener('click', openGuide);
+  if (guideOkBtn) {
+    guideOkBtn.addEventListener('click', function(){
+      closeGuide();
+      showPraise();
+    });
+  }
+  if (guideMask) {
+    guideMask.addEventListener('click', function(e){
+      if (e.target === guideMask) closeGuide();
+    });
+  }
+
+  /* ========== 立绘大图预览弹窗 ========== */
+  var lightboxMask = document.getElementById('lightboxMask');
+  var lightboxClose = document.getElementById('lightboxClose');
+  var lightboxEmoji = document.getElementById('lightboxEmoji');
+  var lightboxName = document.getElementById('lightboxName');
+  var portraitThumb = document.getElementById('portraitThumb');
+
+  function openLightbox(name, icon) {
+    lightboxName.textContent = name;
+    lightboxEmoji.textContent = icon;
+    lightboxMask.classList.add('open');
+    lightboxMask.setAttribute('aria-hidden', 'false');
+  }
+  function closeLightbox() {
+    lightboxMask.classList.remove('open');
+    lightboxMask.setAttribute('aria-hidden', 'true');
+  }
+  if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
+  if (lightboxMask) {
+    lightboxMask.addEventListener('click', function(e){
+      if (e.target === lightboxMask) closeLightbox();
+    });
+  }
+
+  /* ========== 星座成员弹窗 ========== */
+  var zodiacModal = document.getElementById('zodiacModal');
+  var zodiacModalClose = document.getElementById('zodiacModalClose');
+  var zodiacModalTitle = document.getElementById('zodiacModalTitle');
+  var zodiacModalRange = document.getElementById('zodiacModalRange');
+  var zodiacMemberList = document.getElementById('zodiacMemberList');
+
+  function openZodiacModal(sign) {
+    zodiacModalTitle.textContent = sign.icon + ' ' + sign.name;
+    zodiacModalRange.textContent = sign.range;
+    zodiacMemberList.innerHTML = '';
+
+    var members = [];
+    characterData.forEach(function(c){
+      if (c.detail && c.detail.zodiac === sign.name) {
+        members.push(c.name);
+      }
+    });
+
+    if (!members.length) {
+      var empty = document.createElement('span');
+      empty.className = 'zodiac-member-chip';
+      empty.textContent = '暂无角色（待补）';
+      zodiacMemberList.appendChild(empty);
+    } else {
+      members.forEach(function(name){
+        var chip = document.createElement('span');
+        chip.className = 'zodiac-member-chip';
+        chip.textContent = name;
+        zodiacMemberList.appendChild(chip);
+      });
+    }
+
+    zodiacModal.classList.add('open');
+    zodiacModal.setAttribute('aria-hidden', 'false');
+  }
+  function closeZodiacModal() {
+    zodiacModal.classList.remove('open');
+    zodiacModal.setAttribute('aria-hidden', 'true');
+  }
+  if (zodiacModalClose) zodiacModalClose.addEventListener('click', closeZodiacModal);
+  if (zodiacModal) {
+    zodiacModal.addEventListener('click', function(e){
+      if (e.target === zodiacModal) closeZodiacModal();
+    });
+  }
+
+  /* ========== 复制提示 ========== */
+  var copyToast = document.getElementById('copyToast');
+  var copyToastTimer = null;
+  function showCopyToast(msg) {
+    if (!copyToast) return;
+    copyToast.textContent = msg || '已复制！';
+    copyToast.classList.add('show');
+    if (copyToastTimer) clearTimeout(copyToastTimer);
+    copyToastTimer = setTimeout(function(){
+      copyToast.classList.remove('show');
+    }, 1600);
+  }
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function(){
+        showCopyToast('已复制：' + text);
+      }, function(){
+        fallbackCopy(text);
+      });
+    } else {
+      fallbackCopy(text);
+    }
+  }
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showCopyToast('已复制：' + text);
+    } catch (err) {
+      showCopyToast('复制失败，请手动复制');
+    }
+  }
+
+  /* 关于板块：点击联系方式直接复制 */
+  Array.prototype.slice.call(document.querySelectorAll('[data-copy-text]')).forEach(function(el){
+    el.addEventListener('click', function(){
+      var text = el.getAttribute('data-copy-text') || el.textContent || '';
+      copyText(text.trim());
+    });
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') {
+      closeMenu();
+      closeModal();
+      closeGuide();
+      closeLightbox();
+      closeZodiacModal();
+    }
+    if (charModal && charModal.classList.contains('open')) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); showPrevChar(); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); showNextChar(); }
+    }
+  });
+
+  /* ========== 板块切换 ========== */
+  function showSection(targetId) {
+    var found = false;
+    sections.forEach(function(sec){
+      var isTarget = sec.id === targetId;
+      sec.classList.toggle('active', isTarget);
+      if (isTarget) found = true;
+    });
+    if (!found) return;
+
+    tabBtns.forEach(function(btn){
+      var active = btn.getAttribute('data-target') === targetId;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+
+    brandTabs.forEach(function(btn){
+      var active = btn.getAttribute('data-target') === targetId;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    closeMenu();
+  }
+
+  function goHome() {
+    showSection('home');
+    tabBtns.forEach(function(btn){
+      btn.classList.remove('active');
+      btn.setAttribute('aria-selected', 'false');
+    });
+    brandTabs.forEach(function(btn){
+      btn.classList.remove('active');
+      btn.setAttribute('aria-selected', 'false');
+    });
+  }
+
+  tabBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      showSection(btn.getAttribute('data-target'));
+    });
+  });
+
+  brandTabs.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      showSection(btn.getAttribute('data-target'));
+    });
+  });
+
+  backHomeBtns.forEach(function(btn){
+    btn.addEventListener('click', goHome);
+  });
+
+  if (homeBtn) homeBtn.addEventListener('click', goHome);
+  if (logoBtn) logoBtn.addEventListener('click', goHome);
+
+  /* ========== 回到顶部 ========== */
+  toTopBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  /* ========== 文字 / 图画 板块小入口切换 ========== */
+  var boardEntries = Array.prototype.slice.call(document.querySelectorAll('[data-board-view]'));
+  var boardBackBtns = Array.prototype.slice.call(document.querySelectorAll('[data-board-back]'));
+  var boardDetailViews = Array.prototype.slice.call(document.querySelectorAll('.board-detail-view'));
+
+  boardEntries.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var viewId = btn.getAttribute('data-board-view');
+      var parentSection = btn.closest('.section');
+      if (!parentSection) return;
+
+      // 隐藏同板块下的 Hub 和所有 detail
+      var hub = parentSection.querySelector('.board-grid');
+      if (hub && hub.parentNode) hub.parentNode.style.display = 'none';
+      Array.prototype.slice.call(parentSection.querySelectorAll('.board-detail-view')).forEach(function(v){
+        v.classList.toggle('active', v.id === viewId);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  boardBackBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var parentSection = btn.closest('.section');
+      if (!parentSection) return;
+      Array.prototype.slice.call(parentSection.querySelectorAll('.board-detail-view')).forEach(function(v){
+        v.classList.remove('active');
+      });
+      var hubWrap = parentSection.querySelector('.board-grid');
+      if (hubWrap && hubWrap.parentNode) hubWrap.parentNode.style.display = 'block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  /* ========== 人物数据（96位，前4位已填详细设定） ========== */
+  var characterData = [
+    {
+      name: '赤月翎伊',
+      icon: '📷',
+      detail: {
+        formerName: '凌霄枫',
+        gender: '男',
+        age: '19',
+        race: '人',
+        job: '大学生/摄影师',
+        intro: '是赤月家收养的养子，老幺，身上带的项链是从生下来就有的。怕水，曾经溺过水。喜欢穿长衣，为人有趣，朋友多，办事利索，爱捉弄人，爱开玩笑，有众多追求者，但很专一。阳光开朗是他的代言词。偶尔会陷入沉思，会摄影，也通过这个赚零钱。平时看起来帅哥一个，但是挺老妈子的？总之非常靠谱。',
+        birthday: '10月27日',
+        birthdayMonth: 10,
+        birthdayDay: 27,
+        zodiac: '天蝎座',
+        blood: 'B',
+        token: '相机📷',
+        color: '#B4766D',
+        motto: '“有什么事情叫我就行~”',
+        imageIntro: '「阳光开朗的摄影师」',
+        height: '178cm',
+        weight: '60.1kg',
+        eye: '红色',
+        hair: '棕色',
+        skin: '正常',
+        personality: '阳光开朗、幽默风趣、专一深情',
+        mbti: 'ENFP',
+        likes: '滑板，聚会，薯条，鸡翅',
+        dislikes: '下雨天，难缠的人',
+        fears: '离别，无人水边，软虫子',
+        goodAt: '摄影、社交，家务',
+        badAt: '针线活，美式咖啡',
+        area: 'NK城星河湾',
+        skill: '摄影',
+        classInfo: 'NK大学摄影系',
+        family: '养父母、两个哥哥（收养家庭的）、亲生父亲（不知所踪）、母亲（已逝）、同父异母的哥哥'
+      }
+    },
+    {
+      name: '兮叶檩玖',
+      icon: '🐰',
+      detail: {
+        gender: '女',
+        age: '18',
+        race: '人/恶魔',
+        job: '学生/自由职业',
+        intro: '居住在『酥酒小屋』，外表年龄18岁的小恶魔desu~恶魔配件可自由收缩。开朗调皮，天真烂漫，但偶尔腹黑。佛系慵懒怕麻烦，喜欢喝下午茶但懒得弄。爱好画画写文与自由，性情捉摸不透。黑色兔子玩偶是她一直带在身边的，丢了一只白兔子没找到……',
+        birthday: '6月30日',
+        birthdayMonth: 6,
+        birthdayDay: 30,
+        zodiac: '巨蟹座',
+        blood: 'AB',
+        token: '恶魔兔🐰',
+        color: '#F19CA7',
+        motto: '“喝点下午茶吗？“',
+        imageIntro: '「虚假的恶魔使者」',
+        height: '158cm',
+        weight: '45kg',
+        eye: '浅红色',
+        hair: '粉色',
+        skin: '正常偏白',
+        personality: '外热内冷、天真烂漫，腹黑调皮',
+        mbti: 'ISFP',
+        likes: '下午茶，甜甜圈，可爱，宇宙',
+        dislikes: '失眠，焦虑，苦味',
+        fears: '孤独与失去，大型犬',
+        goodAt: '艺术，幻想，偷懒',
+        badAt: '麻烦的事，立即行动',
+        area: 'NK城酥酒小屋',
+        skill: '镰刀',
+        classInfo: 'NK大学艺术系',
+        family: '？'
+      }
+    },
+    {
+      name: '伊濑葉',
+      icon: '🦈',
+      detail: {
+        gender: '男',
+        age: '17',
+        race: '半吸血鬼',
+        job: '学生',
+        intro: '是一个傻小孩。是半吸血鬼，母亲是人类。拥有一嘴鲨鱼牙。虽然是个学生，但一直处于旷课中。这人看似傻傻的，其实比谁都聪明，对于自己的身世从来都是装傻。有一次在学校闲逛，被盐逅抓住，然后严厉地批评了一顿，叫他去上课。伊濑葉好奇地去上了一节，然后觉得这人很有趣，便开始缠着他玩。结果越陷越深。',
+        birthday: '11月22日',
+        birthdayMonth: 11,
+        birthdayDay: 22,
+        zodiac: '天蝎座',
+        blood: 'O',
+        token: '鲨鱼🦈',
+        color: '#E6C5F0',
+        motto: '“呀呼~~老师等等我~”',
+        imageIntro: '「鲨鱼牙傻小孩」',
+        height: '166cm',
+        weight: '58.3kg',
+        eye: '紫色',
+        hair: '白色',
+        skin: '正常偏白',
+        personality: '懒散随性、聪明、自由奔放',
+        mbti: 'INTP',
+        likes: '旷课、喝饮料',
+        dislikes: '上学、天气热',
+        fears: '幽闭空间、麻醉',
+        goodAt: '编故事、偷懒',
+        badAt: '烹饪、看书',
+        area: 'NK城学生宿舍',
+        skill: '语言攻击',
+        classInfo: '特殊系高中部3-A',
+        family: '父亲、母亲'
+      }
+    },
+    {
+      name: '盐逅B.K',
+      icon: '🦇',
+      detail: {
+        gender: '男',
+        age: '22？',
+        race: '吸血鬼',
+        job: '老师',
+        intro: 'NK学园普通系的古文学老师，是吸血鬼。本体是一只长得很奇怪的蝙蝠娃娃（？）血族的未来王之位继承者，但盐逅完全不想去，他只想当好一个老师。长年戴着眼镜，为人严肃，但意外的喜欢吃甜的东西。如果做出一些尴尬的举动（比如摔倒）会害羞的捂住脸，心想怎么没有地洞。',
+        birthday: '11月9日',
+        birthdayMonth: 11,
+        birthdayDay: 9,
+        zodiac: '天蝎座',
+        blood: 'B',
+        token: '蝙蝠🦇',
+        color: '#883736',
+        motto: '“好好上课。”',
+        imageIntro: '「认真的吸血鬼老师」',
+        height: '178cm',
+        weight: '61.5kg',
+        eye: '血红色',
+        hair: '黑色',
+        skin: '正常',
+        personality: '严肃认真、冷静理智、顽强不屈',
+        mbti: 'ISTJ',
+        likes: '甜食、教书育人',
+        dislikes: '不听话的学生',
+        fears: '被人发现本体',
+        goodAt: '教学、学习、辩论',
+        badAt: '拒绝学生请求',
+        area: 'NK城教师公寓',
+        skill: '蝙蝠乱舞',
+        classInfo: '无',
+        family: '父亲母亲、族人（均已逝）'
+      }
+    },
+    { name: '沈碎星', icon: '🌟' },
+    { name: '池唯辰', icon: '🕶️' },
+    { name: '沈羽橙', icon: '🍊' },
+    { name: '李逸池', icon: '💍' },
+    { name: '白宁卓', icon: '🫧' },
+    { name: '檀千云', icon: '☁️' },
+    { name: '沈随', icon: '🎼' },
+    { name: '池央', icon: '💉' },
+    { name: '余危', icon: '🐟' },
+    { name: '徐以风', icon: '🪭' },
+    { name: '方念一', icon: '🍵' },
+    { name: '林笑阳', icon: '☀️' },
+    { name: '秋佑', icon: '💌' },
+    { name: '石川悠介', icon: '🍫' },
+    { name: '赤月枫', icon: '🍁' },
+    { name: '颜炎', icon: '🪞' },
+    { name: '西野酥', icon: '🐈‍⬛' },
+    { name: '星泽玖九里', icon: '🤍' },
+    { name: '木奈雪楹', icon: '🦋' },
+    { name: '月崎雪璐', icon: '❄️' },
+    { name: '白绮桉雨', icon: '🐾' },
+    { name: '酒井雨陵', icon: '🌙' },
+    { name: '骨奈野（姝莞）', icon: '🦴' },
+    { name: '洛莉拉·布拉德弗伦', icon: '☂️' },
+    { name: '望月柊', icon: '🎵' },
+    { name: '克塞', icon: '🍦' },
+    { name: '幽淇儿', icon: '🪼' },
+    { name: '奈加唯', icon: '🍬' },
+    { name: '歆棠', icon: '🍞' },
+    { name: '枫焱', icon: '🔥' },
+    { name: '小栎子Liko', icon: '🍭' },
+    { name: '云亚', icon: '🔔' },
+    { name: '哓亦', icon: '💄' },
+    { name: '诺尔', icon: '🧊' },
+    { name: '法伊', icon: '🐍' },
+    { name: '尔文德', icon: '✒️' },
+    { name: '莱斯特', icon: '🔪' },
+    { name: '特加里浮', icon: '🔫' },
+    { name: '奶豆', icon: '🧸' },
+    { name: '云落', icon: '🛡️' },
+    { name: '顺天尹', icon: '🔮' },
+    { name: '戾天', icon: '⛓️' },
+    { name: '羽田巧', icon: '🌸' },
+    { name: '黑木凝', icon: '🍂' },
+    { name: '鹿野彻', icon: '⚽' },
+    { name: '八木沢瑛太', icon: '🪈' },
+    { name: '小板桥步', icon: '📝' },
+    { name: '吉原萤', icon: '📚' },
+    { name: '小板桥淳', icon: '🎻' },
+    { name: '奈加野元', icon: '🩸' },
+    { name: '泉瞳', icon: '🎤' },
+    { name: '加濑悠希', icon: '🖥️' },
+    { name: '奶酪酥', icon: '🧀' },
+    { name: '恶魔兔', icon: '🍧' },
+    { name: '西瓜兔', icon: '🍉' },
+    { name: '幽灵兔', icon: '👻' },
+    { name: '黑兔', icon: '🪨' },
+    { name: '白兔', icon: '🍟' },
+    { name: '眼罩兔', icon: '🎭' },
+    { name: '红水母', icon: '❌' },
+    { name: 'Kiara-「P」', icon: '🔒' },
+    { name: '九号致命绳', icon: '🗝️' },
+    { name: '薇奥拉Viola', icon: '🌹' },
+    { name: '莫温Morwen', icon: '👑' },
+    { name: '妮维雅Nivia', icon: '🪽' },
+    { name: '莉莉丝Lilith', icon: '🪄' },
+    { name: '克洛伊Chloe', icon: '🕰️' },
+    { name: '小早濑明日真', icon: '🍳' },
+    { name: '浅月治彦', icon: '🌕' },
+    { name: '下星立', icon: '⭐' },
+    { name: '风冷', icon: '🌵' },
+    { name: '花海', icon: '☠️' },
+    { name: '雪爱', icon: '☃️' },
+    { name: '月狸', icon: '🎈' },
+    { name: '雾岛切一', icon: '👾' },
+    { name: '雪心', icon: '🤖' },
+    { name: '祁辰希', icon: '🪩' },
+    { name: '林若旭', icon: '🎬' },
+    { name: '林野', icon: '☕' },
+    { name: '禾遇遇', icon: '🎨' },
+    { name: '白晓涅', icon: '🎐' },
+    { name: '齐川之', icon: '🩺' },
+    { name: '凌云', icon: '🌴' },
+    { name: '伊浩', icon: '💊' },
+    { name: '梧红丝绒', icon: '🍒' },
+    { name: '盛夏海盐', icon: '🧈' },
+    { name: '序秋薄荷', icon: '🧋' },
+    { name: '冬妄蓝莓', icon: '🫐' },
+    { name: '巧可堇', icon: '🪐' },
+    { name: '雨氿', icon: '🌈' },
+    { name: '凛九', icon: '🌷' },
+    { name: 'Q酱', icon: '🍩' }
+  ];
+
+  var totalChars = characterData.length;
+  var charList = characterData;
+  var charItemEls = [];
+
+  var charGrid = document.getElementById('charGrid');
+  var charEmptySearch = document.getElementById('charEmptySearch');
+  var charSearch = document.getElementById('charSearch');
+  var charSearchClear = document.getElementById('charSearchClear');
+  var charSearchCount = document.getElementById('charSearchCount');
+
+  for (var i = 0; i < totalChars; i++) {
+    (function(idx, data){
+      var item = document.createElement('button');
+      item.className = 'char-item';
+      item.type = 'button';
+      item.setAttribute('data-index', String(idx));
+      item.setAttribute('data-name', data.name);
+
+      var avatar = document.createElement('span');
+      avatar.className = 'char-avatar';
+      avatar.textContent = data.icon;
+
+      var nameEl = document.createElement('span');
+      nameEl.className = 'char-name';
+      nameEl.textContent = data.name;
+      nameEl.title = data.name;
+
+      item.appendChild(avatar);
+      item.appendChild(nameEl);
+      charGrid.appendChild(item);
+      charItemEls.push(item);
+
+      item.addEventListener('click', function(){
+        openModal(idx);
+      });
+    })(i, characterData[i]);
+  }
+
+  function filterCharacters() {
+    var keyword = (charSearch.value || '').trim().toLowerCase();
+    var visibleCount = 0;
+
+    charItemEls.forEach(function(el, idx){
+      var name = (charList[idx].name || '').toLowerCase();
+      var match = !keyword || name.indexOf(keyword) !== -1;
+      el.classList.toggle('hidden', !match);
+      if (match) visibleCount++;
+    });
+
+    if (keyword) charSearchClear.classList.add('show');
+    else charSearchClear.classList.remove('show');
+
+    if (charEmptySearch) charEmptySearch.classList.toggle('show', visibleCount === 0);
+    if (charSearchCount) {
+      charSearchCount.textContent = keyword ? ('匹配 ' + visibleCount + ' / ' + totalChars) : ('共 ' + totalChars + ' 位');
+    }
+  }
+
+  if (charSearch) charSearch.addEventListener('input', filterCharacters);
+  if (charSearchClear) {
+    charSearchClear.addEventListener('click', function(){
+      charSearch.value = '';
+      filterCharacters();
+      charSearch.focus();
+    });
+  }
+  filterCharacters();
+
+  /* ========== 人物详情弹窗 ========== */
+  var charModal = document.getElementById('charModal');
+  var modalCard = document.getElementById('modalCard');
+  var modalClose = document.getElementById('modalClose');
+  var modalToTop = document.getElementById('modalToTop');
+  var modalName = document.getElementById('modalName');
+  var modalAvatar = document.getElementById('modalAvatar');
+  var portraitEmoji = document.getElementById('portraitEmoji');
+  var modalCopyAllBtn = document.getElementById('modalCopyAllBtn');
+  var modalProfileBody = document.getElementById('modalProfileBody');
+  var modalIndex = document.getElementById('modalIndex');
+  var modalPrev = document.getElementById('modalPrev');
+  var modalNext = document.getElementById('modalNext');
+  var currentCharIndex = 0;
+
+  function renderFieldRows(rows) {
+    return rows.map(function(r){
+      var label = r[0];
+      var val = r[1];
+      return '<div class="profile-row" title="点击复制">' +
+        '<span class="p-label">' + label + '</span>' +
+        '<span class="p-val">' + val + '</span>' +
+      '</div>';
+    }).join('');
+  }
+
+  function buildCharFieldRows(data, d) {
+    var group1Rows = [['姓名', data.name]];
+    if (d && d.formerName) group1Rows.push(['曾用名', d.formerName]);
+    group1Rows = group1Rows.concat([
+      ['性别', d ? d.gender : '待补'],
+      ['年龄', d ? d.age : '待补'],
+      ['种族', d ? d.race : '待补'],
+      ['职业', d ? d.job : '待补'],
+      ['简介', d ? d.intro : '待补'],
+      ['生日', d ? d.birthday : '待补 月 待补 日'],
+      ['星座', d ? d.zodiac : '待补'],
+      ['血型', d ? d.blood : '待补'],
+      ['代表物', d ? d.token : data.icon],
+      ['代表色', d ? d.color : '#待补'],
+      ['一句话', d ? d.motto : '“待补”'],
+      ['形象介绍', d ? d.imageIntro : '「待补」']
+    ]);
+
+    var group2Rows = [
+      ['身高', d ? d.height : '待补 cm'],
+      ['体重', d ? d.weight : '待补 kg'],
+      ['瞳色', d ? d.eye : '待补'],
+      ['发色', d ? d.hair : '待补'],
+      ['肤色', d ? d.skin : '待补'],
+      ['性格', d ? d.personality : '待补'],
+      ['MBTI', d ? d.mbti : '待补']
+    ];
+
+    var group3Rows = [
+      ['喜欢的事', d ? d.likes : '待补'],
+      ['讨厌的事', d ? d.dislikes : '待补'],
+      ['害怕的事', d ? d.fears : '待补'],
+      ['擅长的事', d ? d.goodAt : '待补'],
+      ['不擅长的事', d ? d.badAt : '待补']
+    ];
+
+    var group4Rows = [
+      ['居住区域', d ? d.area : '待补'],
+      ['技能', d ? d.skill : '待补'],
+      ['学年班级', d ? d.classInfo : '待补'],
+      ['家庭成员', d ? d.family : '待补']
+    ];
+
+    return {
+      group1Rows: group1Rows,
+      group2Rows: group2Rows,
+      group3Rows: group3Rows,
+      group4Rows: group4Rows
+    };
+  }
+
+  function renderModalChar(index) {
+    if (!charList.length) return;
+    if (index < 0) index = charList.length - 1;
+    if (index >= charList.length) index = 0;
+    currentCharIndex = index;
+
+    var data = charList[index];
+    var d = data.detail || null;
+
+    modalName.textContent = data.name;
+    modalAvatar.textContent = data.icon;
+    if (portraitEmoji) portraitEmoji.textContent = data.icon;
+
+    var rowsObj = buildCharFieldRows(data, d);
+
+    modalProfileBody.innerHTML =
+      '<div class="profile-group">' + renderFieldRows(rowsObj.group1Rows) + '</div>' +
+      '<div class="profile-group">' + renderFieldRows(rowsObj.group2Rows) + '</div>' +
+      '<div class="profile-group">' + renderFieldRows(rowsObj.group3Rows) + '</div>' +
+      '<div class="profile-group">' + renderFieldRows(rowsObj.group4Rows) + '</div>';
+
+    // 点击每一条文字信息即可复制
+    Array.prototype.slice.call(modalProfileBody.querySelectorAll('.profile-row')).forEach(function(row){
+      row.addEventListener('click', function(){
+        var labelEl = row.querySelector('.p-label');
+        var valEl = row.querySelector('.p-val');
+        var label = labelEl ? labelEl.textContent : '';
+        var val = valEl ? valEl.textContent : '';
+        copyText(label + '：' + val);
+      });
+    });
+
+    modalIndex.textContent = (index + 1) + ' / ' + charList.length;
+
+    if (modalCard) modalCard.scrollTop = 0;
+    if (modalToTop) modalToTop.classList.remove('show');
+  }
+
+  function buildFullCharText(index) {
+    var data = charList[index];
+    if (!data) return '';
+    var d = data.detail || null;
+    var rowsObj = buildCharFieldRows(data, d);
+    var allRows = [].concat(
+      rowsObj.group1Rows,
+      rowsObj.group2Rows,
+      rowsObj.group3Rows,
+      rowsObj.group4Rows
+    );
+    return allRows.map(function(r){
+      return r[0] + '：' + r[1];
+    }).join('\n');
+  }
+
+  if (modalCopyAllBtn) {
+    modalCopyAllBtn.addEventListener('click', function(){
+      var text = buildFullCharText(currentCharIndex);
+      if (text) copyText(text);
+    });
+  }
+
+  function openModal(index) {
+    renderModalChar(index);
+    charModal.classList.add('open');
+    charModal.setAttribute('aria-hidden', 'false');
+  }
+  function closeModal() {
+    charModal.classList.remove('open');
+    charModal.setAttribute('aria-hidden', 'true');
+    if (modalToTop) modalToTop.classList.remove('show');
+  }
+  function showPrevChar() {
+    renderModalChar(currentCharIndex - 1);
+  }
+  function showNextChar() {
+    renderModalChar(currentCharIndex + 1);
+  }
+
+  modalClose.addEventListener('click', closeModal);
+  modalPrev.addEventListener('click', showPrevChar);
+  modalNext.addEventListener('click', showNextChar);
+
+  if (portraitThumb) {
+    portraitThumb.addEventListener('click', function(){
+      var data = charList[currentCharIndex];
+      if (data) openLightbox(data.name, data.icon);
+    });
+  }
+
+  if (modalToTop) {
+    modalToTop.addEventListener('click', function(){
+      if (modalCard) modalCard.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+  if (modalCard) {
+    modalCard.addEventListener('scroll', function(){
+      if (!modalToTop) return;
+      if (modalCard.scrollTop > 40) modalToTop.classList.add('show');
+      else modalToTop.classList.remove('show');
+    });
+  }
+
+  charModal.addEventListener('click', function(e){
+    if (e.target === charModal) closeModal();
+  });
+
+  /* ========== 生日日历 + 翻页倒计时 + 本月生日 + 星座分类 ========== */
+  var birthdays = [];
+  characterData.forEach(function(c){
+    if (c.detail && c.detail.birthdayMonth && c.detail.birthdayDay) {
+      var found = null;
+      for (var i = 0; i < birthdays.length; i++) {
+        if (birthdays[i].month === c.detail.birthdayMonth && birthdays[i].day === c.detail.birthdayDay) {
+          found = birthdays[i];
+          break;
+        }
+      }
+      if (found) found.names.push(c.name);
+      else birthdays.push({ month: c.detail.birthdayMonth, day: c.detail.birthdayDay, names: [c.name] });
+    }
+  });
+
+  var calTitle = document.getElementById('calTitle');
+  var calDays = document.getElementById('calDays');
+  var calPrev = document.getElementById('calPrev');
+  var calNext = document.getElementById('calNext');
+
+  var today = new Date();
+  var calYear = today.getFullYear();
+  var calMonth = today.getMonth();
+
+  function renderCalendar(year, month) {
+    calTitle.textContent = year + ' 年 ' + (month + 1) + ' 月';
+    calDays.innerHTML = '';
+
+    var firstDay = new Date(year, month, 1).getDay();
+    var daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    for (var b = 0; b < firstDay; b++) {
+      var blank = document.createElement('div');
+      blank.className = 'cal-day blank';
+      calDays.appendChild(blank);
+    }
+
+    for (var d = 1; d <= daysInMonth; d++) {
+      var cell = document.createElement('div');
+      cell.className = 'cal-day';
+
+      var isToday = (year === today.getFullYear() && month === today.getMonth() && d === today.getDate());
+      if (isToday) cell.classList.add('today');
+
+      var num = document.createElement('span');
+      num.className = 'dnum';
+      num.textContent = d;
+      cell.appendChild(num);
+
+      for (var k = 0; k < birthdays.length; k++) {
+        var bd = birthdays[k];
+        if (bd.month === (month + 1) && bd.day === d) {
+          var tag = document.createElement('span');
+          tag.className = 'cal-birthday';
+          tag.textContent = (bd.names && bd.names.length) ? bd.names.join('、') : '生日';
+          tag.title = bd.names.join('、');
+          cell.appendChild(tag);
+        }
+      }
+      calDays.appendChild(cell);
+    }
+  }
+
+  calPrev.addEventListener('click', function(){
+    calMonth--;
+    if (calMonth < 0) { calMonth = 11; calYear--; }
+    renderCalendar(calYear, calMonth);
+  });
+  calNext.addEventListener('click', function(){
+    calMonth++;
+    if (calMonth > 11) { calMonth = 0; calYear++; }
+    renderCalendar(calYear, calMonth);
+  });
+
+  renderCalendar(calYear, calMonth);
+
+  /* 本月生日列表 */
+  var monthBirthdaySub = document.getElementById('monthBirthdaySub');
+  var monthBirthdayGrid = document.getElementById('monthBirthdayGrid');
+
+  function renderMonthBirthdays() {
+    if (!monthBirthdayGrid) return;
+    var now = new Date();
+    var currentMonth = now.getMonth() + 1;
+    if (monthBirthdaySub) monthBirthdaySub.textContent = '当前月份：' + currentMonth + ' 月';
+
+    var list = [];
+    characterData.forEach(function(c){
+      if (c.detail && c.detail.birthdayMonth === currentMonth) {
+        list.push({ name: c.name, day: c.detail.birthdayDay });
+      }
+    });
+
+    list.sort(function(a, b){ return a.day - b.day; });
+
+    monthBirthdayGrid.innerHTML = '';
+    if (!list.length) {
+      var emptyEl = document.createElement('div');
+      emptyEl.className = 'month-bd-empty';
+      emptyEl.textContent = '本月暂无已知生日角色（待补）';
+      monthBirthdayGrid.appendChild(emptyEl);
+      return;
+    }
+
+    list.forEach(function(item){
+      var card = document.createElement('div');
+      card.className = 'month-bd-card';
+      card.innerHTML =
+        '<span class="mbd-day">' + currentMonth + '月' + item.day + '日</span>' +
+        '<span class="mbd-name">' + item.name + '</span>';
+      monthBirthdayGrid.appendChild(card);
+    });
+  }
+  renderMonthBirthdays();
+
+  /* 星座分类界面 */
+  var zodiacSigns = [
+    { name: '白羊座', range: '3月21日 - 4月19日', icon: '♈' },
+    { name: '金牛座', range: '4月20日 - 5月20日', icon: '♉' },
+    { name: '双子座', range: '5月21日 - 6月21日', icon: '♊' },
+    { name: '巨蟹座', range: '6月22日 - 7月22日', icon: '♋' },
+    { name: '狮子座', range: '7月23日 - 8月22日', icon: '♌' },
+    { name: '处女座', range: '8月23日 - 9月22日', icon: '♍' },
+    { name: '天秤座', range: '9月23日 - 10月23日', icon: '♎' },
+    { name: '天蝎座', range: '10月24日 - 11月22日', icon: '♏' },
+    { name: '射手座', range: '11月23日 - 12月21日', icon: '♐' },
+    { name: '摩羯座', range: '12月22日 - 1月19日', icon: '♑' },
+    { name: '水瓶座', range: '1月20日 - 2月18日', icon: '♒' },
+    { name: '双鱼座', range: '2月19日 - 3月20日', icon: '♓' }
+  ];
+
+  var zodiacGrid = document.getElementById('zodiacGrid');
+  if (zodiacGrid) {
+    zodiacGrid.innerHTML = '';
+    zodiacSigns.forEach(function(z){
+      var count = 0;
+      characterData.forEach(function(c){
+        if (c.detail && c.detail.zodiac === z.name) count++;
+      });
+      var card = document.createElement('button');
+      card.className = 'zodiac-card';
+      card.type = 'button';
+      card.innerHTML =
+        '<span class="zc-ico">' + z.icon + '</span>' +
+        '<span class="zc-name">' + z.name + '</span>' +
+        '<span class="zc-range">' + z.range + '</span>' +
+        '<span class="zc-count">' + (count ? (count + ' 人') : '待补') + '</span>';
+      card.addEventListener('click', function(){
+        openZodiacModal(z);
+      });
+      zodiacGrid.appendChild(card);
+    });
+  }
+
+  /* ========== 最近生日翻页倒计时 ========== */
+  var flipDay = document.getElementById('flipDay');
+  var flipHour = document.getElementById('flipHour');
+  var flipMin = document.getElementById('flipMin');
+  var flipSec = document.getElementById('flipSec');
+  var nextBirthdayTarget = document.getElementById('nextBirthdayTarget');
+
+  function pad2(n){ return n < 10 ? '0' + n : String(n); }
+
+  function getNextBirthdayDate() {
+    var now = new Date();
+    var list = birthdays && birthdays.length ? birthdays : [{ month: 12, day: 25, names: ['待定'] }];
+    var best = null;
+    for (var i = 0; i < list.length; i++) {
+      var bd = list[i];
+      var y = now.getFullYear();
+      var candidate = new Date(y, bd.month - 1, bd.day, 0, 0, 0, 0);
+      if (candidate.getTime() <= now.getTime()) {
+        candidate = new Date(y + 1, bd.month - 1, bd.day, 0, 0, 0, 0);
+      }
+      if (!best || candidate.getTime() < best.date.getTime()) {
+        best = { date: candidate, bd: bd };
+      }
+    }
+    return best;
+  }
+
+  function updateFlipCountdown() {
+    var best = getNextBirthdayDate();
+    if (!best) return;
+    var now = new Date();
+    var diff = best.date.getTime() - now.getTime();
+    if (diff < 0) diff = 0;
+
+    var totalSec = Math.floor(diff / 1000);
+    var days = Math.floor(totalSec / 86400);
+    var hours = Math.floor((totalSec % 86400) / 3600);
+    var mins = Math.floor((totalSec % 3600) / 60);
+    var secs = totalSec % 60;
+
+    flipDay.textContent = String(days);
+    flipHour.textContent = pad2(hours);
+    flipMin.textContent = pad2(mins);
+    flipSec.textContent = pad2(secs);
+
+    if (nextBirthdayTarget) {
+      var who = (best.bd.names && best.bd.names.length) ? best.bd.names.join('、') : '待定';
+      nextBirthdayTarget.textContent = '目标：' + best.date.getFullYear() + ' 年 ' +
+        best.bd.month + ' 月 ' + best.bd.day + ' 日（' + who + '）';
+    }
+  }
+
+  updateFlipCountdown();
+  setInterval(updateFlipCountdown, 1000);
+
+})();
+</script>
+</body>
+</html>
